@@ -1,7 +1,7 @@
 # DBLens — Architecture
 
-Status: proposed with PR 1 (project foundation). Sections marked **(planned)** describe later PRs and are
-not implemented yet.
+Status: PR 1 (foundation) and PR 2 (plan parser and analyze endpoint) implemented. Later PRs are marked
+with their milestone.
 
 ## 1. Proposed architecture
 
@@ -41,28 +41,35 @@ database, started together with Docker Compose.
 | `api` | REST controllers, request/response DTOs, validation, Problem Details error handling | yes | 1 |
 | `config` | Request-size filter, JSON nesting limits, CORS | yes | 1 |
 | `health` | Health check incl. database reachability | yes | 1 |
-| `plan.parser` | Parse PostgreSQL `EXPLAIN (FORMAT JSON)` output into a raw node tree; reject malformed input with precise messages | **no** | 2 |
-| `plan.model` | Normalized, immutable plan model. Every metric is either present (with value) or explicitly absent; estimated and actual metrics are separate types | **no** | 2 |
+| `plan.parser` | Parse PostgreSQL `EXPLAIN (FORMAT JSON)` output (also psql aligned output) into the plan model; reject bad input with a reason and JSON path | **no** | 2 ✅ |
+| `plan.model` | Immutable plan model. Every metric is a value or `null` (absent); estimates, actuals and buffers are separate records. `PlanMetrics` gives root-based totals | **no** | 2 ✅ |
 | `analysis` | Rule-based findings (severity, title, explanation, evidence, suggested investigation, limitations) | **no** | 3 |
 | `recommendation` | Conservative index recommendations with trade-offs; SQL is text only, never executed | **no** | 3 |
 | `comparison` | Before/after metrics and structural diff | **no** | 6 |
 | `explain` | `LlmProvider` interface + OpenAI-compatible, Gemini, Ollama adapters; grounded prompts built from analyzer output | adapters only | 5 |
 | `report` | JSON/Markdown export, opt-in shared reports, retention job | yes | 7 |
 
-### Planned plan model (PR 2)
+### Plan model (implemented in PR 2)
 
 ```java
-record PlanNode(String nodeType, Optional<String> relationName, Optional<String> indexName,
-                Estimates estimates,            // startupCost, totalCost, planRows, planWidth (always from EXPLAIN)
-                Optional<Actuals> actuals,      // actual times, rows, loops — only with ANALYZE
-                Optional<Buffers> buffers,      // shared hit/read, temp read/written — only with BUFFERS
-                Map<String, Object> extra,      // other keys kept verbatim (Filter, Join Type, Sort Key…)
+record PlanNode(String id, int depth, String nodeType,
+                String relationName, String schema, String alias, String indexName,
+                String joinType, String strategy, String parentRelationship, String subplanName,
+                Boolean parallelAware,
+                Estimates estimates,            // startupCost, totalCost, planRows, planWidth (null with COSTS OFF)
+                Actuals actuals,                // per-loop times, rows, loops; null without ANALYZE
+                Buffers buffers,                // shared/local/temp blocks; null without BUFFERS
+                Map<String, Object> details,    // every other key verbatim, in input order
                 List<PlanNode> children) {}
 
-record ParsedPlan(PlanNode root, OptionalDouble planningTimeMs, OptionalDouble executionTimeMs) {}
+record ParsedPlan(PlanNode root, Double planningTimeMs, Double executionTimeMs, Buffers planningBuffers,
+                  Map<String, String> settings, List<Map<String, Object>> triggers,
+                  Capabilities capabilities) {}   // costs, actuals, timing, buffers present?
 ```
 
-`Optional` means "not in the input". The UI renders absent values as "not available", never as 0.
+`null` means "not in the input". The UI renders absent values as "not available", never as 0. Rows and times
+stay per loop as PostgreSQL reports them; totals across loops are computed explicitly. Plan-wide totals come
+from the root node, because PostgreSQL's parent counts already include their children.
 
 ## 2. Repository structure
 
@@ -88,7 +95,7 @@ dblens/
 │   │   └── test/                  test setup
 │   ├── Dockerfile, nginx.conf
 │   └── package.json
-├── fixtures/                      (PR 2) real PostgreSQL EXPLAIN JSON, shared by backend tests and demo
+├── fixtures/                      real PostgreSQL 16 EXPLAIN JSON + generator script (PR 2)
 ├── docs/
 │   ├── ARCHITECTURE.md            this file
 │   └── pr/PR-01-foundation.md     PR description, decisions, verification
@@ -125,8 +132,8 @@ No user accounts, no API keys and no analysis history are stored on the server.
 
 ## 4. API contract
 
-Base path `/api/v1`. JSON in and out. Request bodies are limited to 2 MiB and JSON nesting to 200 levels by
-default (configurable). Errors are Problem Details:
+Base path `/api/v1`. JSON in and out. Request bodies are limited to 2 MiB, JSON nesting to 1,000 levels and plans to
+20,000 nodes by default (configurable). Errors are Problem Details:
 
 ```json
 {
@@ -142,7 +149,7 @@ default (configurable). Errors are Problem Details:
 | Method & path | Purpose | Success | Errors | PR |
 |---|---|---|---|---|
 | `GET /health` | Service and database status | 200 `{status:"UP", version, database:{status:"UP"}}`; 503 if the database is down | — | 1 |
-| `POST /plans/analyze` | Parse and analyze one plan. Optional `query` text is shown for context only and **never executed** | 200 `AnalysisResponse` | 400 `VALIDATION_ERROR`, 413 `PAYLOAD_TOO_LARGE`, 422 `UNPARSEABLE_PLAN` | 2–3 |
+| `POST /plans/analyze` | Parse and analyze one plan. `plan` is the JSON or the raw pasted text. Optional `query` text is never executed | 200 `AnalysisResponse` | 400 `VALIDATION_ERROR`/`MALFORMED_JSON`, 413 `PAYLOAD_TOO_LARGE`, 422 `UNPARSEABLE_PLAN` with `reason` (EMPTY_INPUT, MALFORMED_JSON, NOT_A_PLAN, MULTIPLE_PLANS, INVALID_FIELD, TOO_LARGE) and `path` | 2 ✅ (findings: 3) |
 | `POST /plans/compare` | Compare `before` and `after` plans | 200 `ComparisonResponse` | as above | 6 |
 | `POST /plans/explain` | LLM explanation of an analysis the client sends back (stateless) | 200 `{explanation, facts[], hypotheses[], provider}` | 400, 422, 502 `LLM_PROVIDER_ERROR`, 504 `LLM_TIMEOUT` | 5 |
 | `POST /reports` | Share a report; body must contain `"consent": true` | 201 `{id, url, deleteToken, expiresAt}` | 400, 413 | 7 |

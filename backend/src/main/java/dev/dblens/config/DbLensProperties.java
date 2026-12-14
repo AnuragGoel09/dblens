@@ -11,15 +11,17 @@ import org.springframework.validation.annotation.Validated;
  *
  * @param maxRequestBytes  largest accepted request body; EXPLAIN JSON for very large plans fits well
  *                         under the 2 MiB default
- * @param maxJsonDepth     deepest accepted JSON nesting; PostgreSQL plans nest a few levels per plan
- *                         node, so 200 allows plans far deeper than seen in practice
+ * @param maxJsonDepth     deepest accepted JSON nesting; each plan level uses two (an object inside a
+ *                         "Plans" array), so 1000 allows plans far deeper than seen in practice
+ * @param maxPlanNodes     most nodes accepted in one plan
  * @param corsAllowedOrigins origins allowed to call the API from a browser (the dev server)
  */
 @Validated
 @ConfigurationProperties(prefix = "dblens")
 public record DbLensProperties(
         @Min(1024) @Max(50L * 1024 * 1024) long maxRequestBytes,
-        @Min(10) @Max(1000) int maxJsonDepth,
+        @Min(10) @Max(2000) int maxJsonDepth,
+        @Min(1) @Max(1_000_000) int maxPlanNodes,
         List<String> corsAllowedOrigins) {
 
     public DbLensProperties {

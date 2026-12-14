@@ -68,6 +68,22 @@ class HealthEndpointIT {
     }
 
     @Test
+    void analyzeEndpointParsesAPlanEndToEnd() {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        String body = "{\"plan\": [{\"Plan\": {\"Node Type\": \"Seq Scan\", \"Relation Name\": \"t\","
+                + " \"Total Cost\": 10.5, \"Actual Rows\": 3, \"Actual Loops\": 1}, \"Execution Time\": 0.2}]}";
+
+        ResponseEntity<JsonNode> response = rest.postForEntity(
+                "/api/v1/plans/analyze", new HttpEntity<>(body, headers), JsonNode.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody().at("/plan/nodeType").asText()).isEqualTo("Seq Scan");
+        assertThat(response.getBody().at("/metrics/executionTimeMs").asDouble()).isEqualTo(0.2);
+        assertThat(response.getBody().at("/metrics/sharedHitBlocks").isMissingNode()).isTrue();
+    }
+
+    @Test
     void unknownPathReturnsProblemDetail() {
         ResponseEntity<JsonNode> response = rest.getForEntity("/api/v1/does-not-exist", JsonNode.class);
 

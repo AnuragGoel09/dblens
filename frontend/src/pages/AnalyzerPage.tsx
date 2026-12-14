@@ -1,31 +1,62 @@
 import { useMemo, useState } from "react";
-import { Bot, Clock, Coins, Lightbulb, ListChecks, Network, Rows3, Sparkles } from "lucide-react";
+import {
+  AlertCircle,
+  Bot,
+  Clock,
+  Coins,
+  FileJson,
+  Lightbulb,
+  ListChecks,
+  ListTree,
+  Network,
+  Rows3,
+  Sparkles,
+} from "lucide-react";
 import PageHeader from "../components/PageHeader";
 import MetricCard from "../components/MetricCard";
 import Placeholder from "../components/Placeholder";
+import PlanTree from "../components/PlanTree";
 import { checkJson } from "../lib/checkJson";
+import { formatMs, formatNumber } from "../lib/format";
+import { useAnalyzePlan, type AnalysisResponse } from "../api/plans";
+import { ApiError } from "../api/client";
+import samplePlan from "../samples/hash-join.json?raw";
 
 const PLACEHOLDER = `Paste the output of:
 
 EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) <your query>;
 
-DBLens never runs your SQL. Only the plan JSON is analyzed.`;
+JSON copied from psql's normal output (with + at line ends) works too.
+DBLens never runs your SQL. Only the plan is analyzed.`;
 
 export default function AnalyzerPage() {
   const [input, setInput] = useState("");
   const state = useMemo(() => checkJson(input), [input]);
+  const analysis = useAnalyzePlan();
+
+  const result = analysis.data;
+  const error = analysis.error;
 
   return (
     <>
       <PageHeader
         title="Query Analyzer"
-        description="Paste a PostgreSQL execution plan in JSON format to see its structure, costs and bottlenecks."
+        description="Paste a PostgreSQL execution plan in JSON format to see its structure, costs and timings."
       />
 
       <section className="card p-4" aria-labelledby="plan-input-label">
-        <label id="plan-input-label" htmlFor="plan-input" className="mb-2 block text-sm font-medium text-slate-300">
-          Execution plan (JSON)
-        </label>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <label id="plan-input-label" htmlFor="plan-input" className="text-sm font-medium text-slate-300">
+            Execution plan (JSON)
+          </label>
+          <button
+            type="button"
+            className="inline-flex items-center gap-1.5 text-xs text-violet-300 hover:text-violet-200"
+            onClick={() => setInput(samplePlan)}
+          >
+            <FileJson className="h-3.5 w-3.5" aria-hidden="true" /> Load sample plan
+          </button>
+        </div>
         <textarea
           id="plan-input"
           value={input}
@@ -38,25 +69,60 @@ export default function AnalyzerPage() {
           <p className="text-xs" aria-live="polite">
             {state.kind === "empty" && <span className="text-slate-500">Waiting for input.</span>}
             {state.kind === "valid" && <span className="text-emerald-400">Valid JSON.</span>}
-            {state.kind === "invalid" && <span className="text-rose-400">Not valid JSON: {state.message}</span>}
+            {state.kind === "invalid" && (
+              <span className="text-slate-400">
+                Not plain JSON yet. That's fine for psql output; the server will check it.
+              </span>
+            )}
           </p>
-          <div className="flex items-center gap-3">
-            <span className="text-xs text-slate-500">Plan analysis ships in the next milestone.</span>
-            <button type="button" className="btn-primary" disabled title="Available once the plan parser lands (PR 2)">
-              <Sparkles className="h-4 w-4" aria-hidden="true" /> Analyze
-            </button>
-          </div>
+          <button
+            type="button"
+            className="btn-primary"
+            disabled={state.kind === "empty" || analysis.isPending}
+            onClick={() => analysis.mutate(input)}
+          >
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
+            {analysis.isPending ? "Analyzing…" : "Analyze"}
+          </button>
         </div>
       </section>
 
+      {error && <AnalysisError error={error} />}
+
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
-        <MetricCard label="Execution time" icon={Clock} />
-        <MetricCard label="Total cost" icon={Coins} />
-        <MetricCard label="Rows processed" icon={Rows3} />
+        <MetricCard
+          label="Execution time"
+          icon={Clock}
+          value={formatMs(result?.metrics.executionTimeMs)}
+          hint={result?.metrics.planningTimeMs !== undefined ? `Planning ${formatMs(result.metrics.planningTimeMs)}` : undefined}
+        />
+        <MetricCard
+          label="Total cost"
+          icon={Coins}
+          value={formatNumber(result?.metrics.totalCost)}
+          hint="Planner units; compare within one environment"
+        />
+        <MetricCard
+          label="Rows processed"
+          icon={Rows3}
+          value={formatNumber(result?.metrics.actualRows)}
+          hint={result?.metrics.estimatedRows !== undefined ? `Estimated ${formatNumber(result.metrics.estimatedRows)}` : undefined}
+        />
       </div>
 
+      {result ? (
+        <PlanStructure result={result} />
+      ) : (
+        <Placeholder
+          className="mt-6"
+          icon={ListTree}
+          title="Plan structure"
+          description="Analyze a plan to see every operation with its estimated and actual rows, time and cost."
+        />
+      )}
+
       <Placeholder
-        className="mt-6 min-h-72"
+        className="mt-6 min-h-60"
         icon={Network}
         title="Execution plan graph"
         description="An interactive graph of every plan node, with expensive operations highlighted. Zoom, pan and select a node to inspect it."
@@ -86,5 +152,49 @@ export default function AnalyzerPage() {
         milestone="PR 5 · AI explanation"
       />
     </>
+  );
+}
+
+function PlanStructure({ result }: { result: AnalysisResponse }) {
+  const { summary, metrics } = result;
+  const missing = summary.unavailableMetrics;
+  return (
+    <section className="card mt-6 p-4" aria-labelledby="plan-structure-heading">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="plan-structure-heading" className="text-sm font-medium text-slate-200">
+          Plan structure
+        </h2>
+        <p className="text-xs text-slate-500">
+          {summary.nodeCount} nodes · depth {summary.maxDepth}
+          {metrics.sharedHitBlocks !== undefined &&
+            ` · buffers ${formatNumber(metrics.sharedHitBlocks)} hit / ${formatNumber(metrics.sharedReadBlocks) ?? "n/a"} read`}
+        </p>
+      </div>
+      {!summary.capabilities.actuals && (
+        <p className="mb-3 rounded-lg border border-amber-400/20 bg-amber-400/5 p-2 text-xs text-amber-200">
+          This plan has estimates only. Re-run with EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) to see actual rows,
+          timings and buffer usage.
+        </p>
+      )}
+      <PlanTree root={result.plan} />
+      {missing.length > 0 && (
+        <p className="mt-3 text-xs text-slate-500">Not in this plan: {missing.join(", ")}.</p>
+      )}
+    </section>
+  );
+}
+
+function AnalysisError({ error }: { error: Error }) {
+  const problem = error instanceof ApiError ? error.problem : undefined;
+  return (
+    <div role="alert" className="mt-4 flex gap-3 rounded-xl border border-rose-400/30 bg-rose-500/10 p-3 text-sm text-rose-200">
+      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+      <div>
+        <p className="font-medium">{problem?.title ?? "Analysis failed"}</p>
+        <p className="mt-0.5 text-rose-200/80">
+          {problem ? error.message : "Could not reach the DBLens API. Check that the backend is running."}
+        </p>
+      </div>
+    </div>
   );
 }

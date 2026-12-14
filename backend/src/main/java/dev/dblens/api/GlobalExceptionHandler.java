@@ -1,6 +1,7 @@
 package dev.dblens.api;
 
 import com.fasterxml.jackson.core.exc.StreamConstraintsException;
+import dev.dblens.plan.parser.PlanParseException;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,6 +32,17 @@ public class GlobalExceptionHandler {
                 .toList();
         return ApiProblems.of(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Invalid request",
                 "One or more fields are invalid.", errors);
+    }
+
+    @ExceptionHandler(PlanParseException.class)
+    ProblemDetail handlePlanParse(PlanParseException e) {
+        ProblemDetail problem = ApiProblems.of(HttpStatus.UNPROCESSABLE_ENTITY, "UNPARSEABLE_PLAN",
+                "Unreadable execution plan", e.getMessage());
+        problem.setProperty("reason", e.reason().name());
+        if (e.path() != null) {
+            problem.setProperty("path", e.path());
+        }
+        return problem;
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

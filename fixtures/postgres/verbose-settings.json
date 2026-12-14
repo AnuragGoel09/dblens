@@ -1,0 +1,87 @@
+[
+  {
+    "Plan": {
+      "Node Type": "Aggregate",
+      "Strategy": "Hashed",
+      "Partial Mode": "Simple",
+      "Parallel Aware": false,
+      "Async Capable": false,
+      "Startup Cost": 4688.00,
+      "Total Cost": 4886.70,
+      "Plan Rows": 19870,
+      "Plan Width": 16,
+      "Actual Startup Time": 33.019,
+      "Actual Total Time": 35.151,
+      "Actual Rows": 20000,
+      "Actual Loops": 1,
+      "Output": ["customer_id", "count(*)"],
+      "Group Key": ["orders.customer_id"],
+      "Planned Partitions": 0,
+      "HashAgg Batches": 5,
+      "Peak Memory Usage": 2097,
+      "Disk Usage": 232,
+      "Shared Hit Blocks": 1688,
+      "Shared Read Blocks": 0,
+      "Shared Dirtied Blocks": 0,
+      "Shared Written Blocks": 0,
+      "Local Hit Blocks": 0,
+      "Local Read Blocks": 0,
+      "Local Dirtied Blocks": 0,
+      "Local Written Blocks": 0,
+      "Temp Read Blocks": 22,
+      "Temp Written Blocks": 45,
+      "Plans": [
+        {
+          "Node Type": "Seq Scan",
+          "Parent Relationship": "Outer",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Relation Name": "orders",
+          "Schema": "dblens_fixture",
+          "Alias": "orders",
+          "Startup Cost": 0.00,
+          "Total Cost": 3688.00,
+          "Plan Rows": 200000,
+          "Plan Width": 8,
+          "Actual Startup Time": 0.003,
+          "Actual Total Time": 10.397,
+          "Actual Rows": 200000,
+          "Actual Loops": 1,
+          "Output": ["id", "customer_id", "status", "total", "created_at"],
+          "Shared Hit Blocks": 1688,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        }
+      ]
+    },
+    "Settings": {
+      "search_path": "dblens_fixture",
+      "max_parallel_workers_per_gather": "0",
+      "jit": "off",
+      "work_mem": "1MB"
+    },
+    "Planning": {
+      "Shared Hit Blocks": 78,
+      "Shared Read Blocks": 0,
+      "Shared Dirtied Blocks": 0,
+      "Shared Written Blocks": 0,
+      "Local Hit Blocks": 0,
+      "Local Read Blocks": 0,
+      "Local Dirtied Blocks": 0,
+      "Local Written Blocks": 0,
+      "Temp Read Blocks": 0,
+      "Temp Written Blocks": 0
+    },
+    "Planning Time": 0.179,
+    "Triggers": [
+    ],
+    "Execution Time": 36.129
+  }
+]

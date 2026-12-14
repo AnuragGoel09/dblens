@@ -28,7 +28,8 @@ server:
 
 dblens:
   max-request-bytes: ${DBLENS_MAX_REQUEST_BYTES:2097152}
-  max-json-depth: ${DBLENS_MAX_JSON_DEPTH:200}
+  max-json-depth: ${DBLENS_MAX_JSON_DEPTH:1000}
+  max-plan-nodes: ${DBLENS_MAX_PLAN_NODES:20000}
   cors-allowed-origins: ${DBLENS_CORS_ALLOWED_ORIGINS:http://localhost:5173}
 
 logging:

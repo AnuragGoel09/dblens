@@ -1,0 +1,36 @@
+# Fixtures
+
+Real PostgreSQL execution plans used by the backend tests and the frontend sample. Every file in
+`postgres/` was produced by PostgreSQL 16 running `fixtures/generate.sh` against the synthetic schema in
+`schema.sql` (20,000 customers, 200,000 orders; no real data).
+
+| File | What it covers |
+|---|---|
+| `seq-scan-filter.json` | Seq Scan with a Filter and Rows Removed by Filter |
+| `index-scan.json` | Index Scan on a primary key |
+| `index-only-scan.json` | Index Only Scan with Heap Fetches |
+| `bitmap-heap-scan.json` | Bitmap Heap Scan + Bitmap Index Scan |
+| `hash-join.json` | Hash Join with Hash child (also the frontend sample) |
+| `nested-loop.json` | Nested Loop whose inner side runs 49 times (per-loop values) |
+| `merge-join.json` | Merge Join over two index scans |
+| `sort-external-disk.json` | Sort that spills to disk (external merge, temp blocks) |
+| `aggregate-subplans.json` | Two InitPlans, HashAggregate, Sort |
+| `parallel-seq-scan.json` | Gather with a parallel Seq Scan (loops = leader + workers) |
+| `estimates-only.json` | Plain `EXPLAIN`: no actuals, buffers or timings |
+| `analyze-no-buffers.json` | `ANALYZE` without `BUFFERS` |
+| `verbose-settings.json` | `VERBOSE` and `SETTINGS`: Output lists, schema, alias, settings |
+| `input-formats/psql-aligned-output.txt` | The same JSON as copied from psql's default output |
+
+## Regenerating
+
+```bash
+# Against the Docker Compose database
+PSQL="docker compose exec -T postgres psql -U dblens -d dblens" fixtures/generate.sh
+
+# Against any PostgreSQL
+PSQL="psql -h localhost -U postgres -d postgres" fixtures/generate.sh
+```
+
+The script creates and drops its own `dblens_fixture` schema. Timings change on every run, so tests check
+plan structure, which metrics are present and relationships between values, never exact timings. Row counts
+are deterministic and some tests rely on them (for example 4,000 pending orders).

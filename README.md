@@ -5,9 +5,9 @@
 DBLens is a free, open-source tool that helps backend developers understand, visualize and optimize
 PostgreSQL queries using execution-plan analysis, with optional AI-powered explanations.
 
-> **Status: early development (PR 1: project foundation).** The app shell, API health check, database
-> migrations, Docker Compose and CI are in place. Plan parsing arrives in PR 2. See the
-> [roadmap](#roadmap).
+> **Status: early development.** Paste a PostgreSQL JSON plan and DBLens parses it into its full structure
+> with real timings, row counts, costs and buffer usage. Findings and index recommendations arrive in PR 3.
+> See the [roadmap](#roadmap).
 
 ## Principles
 
@@ -62,8 +62,25 @@ To run the backend against the Compose database, publish its port first by uncom
 | `DBLENS_DB_URL` | `jdbc:postgresql://localhost:5432/dblens` | JDBC URL |
 | `DBLENS_DB_USER` / `DBLENS_DB_PASSWORD` | `dblens` / `dblens` | Database credentials (local only) |
 | `DBLENS_MAX_REQUEST_BYTES` | `2097152` (2 MiB) | Largest accepted request body |
-| `DBLENS_MAX_JSON_DEPTH` | `200` | Deepest accepted JSON nesting |
+| `DBLENS_MAX_JSON_DEPTH` | `1000` | Deepest accepted JSON nesting |
+| `DBLENS_MAX_PLAN_NODES` | `20000` | Most nodes accepted in one plan |
 | `DBLENS_CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Browser origins allowed to call the API directly |
+
+## Using it
+
+1. Run your query with `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) SELECT ...;` in psql or any SQL client.
+   `EXPLAIN ANALYZE` executes the query, so use a non-production copy for statements that change data.
+2. Open **Query Analyzer**, paste the output (JSON copied from psql's default output, with `+` at line ends,
+   works too) and click **Analyze**. Or click **Load sample plan**.
+3. You get execution time, cost and rows, plus every plan node with estimated vs actual rows, loops, time,
+   cost and disk spills.
+
+API example:
+
+```bash
+curl -s localhost:8080/api/v1/plans/analyze -H 'Content-Type: application/json' \
+  -d @<(jq -n --rawfile p fixtures/postgres/hash-join.json '{plan: $p}') | jq '.metrics'
+```
 
 ## Architecture
 
@@ -75,8 +92,8 @@ each decision.
 
 | PR | Milestone | Status |
 |---|---|---|
-| 1 | Project foundation: Spring Boot, React, Compose, health endpoint, CI | In review |
-| 2 | PostgreSQL JSON plan parser with real fixtures | Planned |
+| 1 | Project foundation: Spring Boot, React, Compose, health endpoint, CI | Done |
+| 2 | PostgreSQL JSON plan parser with real fixtures, analyze endpoint | In review |
 | 3 | Deterministic analyzer and index recommendations | Planned |
 | 4 | Interactive plan visualization (React Flow) | Planned |
 | 5 | Optional AI explanations (OpenAI-compatible, Gemini, Ollama; BYOK) | Planned |
