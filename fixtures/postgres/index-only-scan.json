@@ -9,11 +9,11 @@
       "Relation Name": "orders",
       "Alias": "orders",
       "Startup Cost": 0.42,
-      "Total Cost": 6.48,
-      "Plan Rows": 103,
+      "Total Cost": 6.68,
+      "Plan Rows": 113,
       "Plan Width": 8,
-      "Actual Startup Time": 0.024,
-      "Actual Total Time": 0.030,
+      "Actual Startup Time": 0.025,
+      "Actual Total Time": 0.032,
       "Actual Rows": 101,
       "Actual Loops": 1,
       "Index Cond": "((id >= 1000) AND (id <= 1100))",
@@ -42,7 +42,7 @@
       "Temp Read Blocks": 0,
       "Temp Written Blocks": 0
     },
-    "Planning Time": 0.272,
+    "Planning Time": 0.260,
     "Triggers": [
     ],
     "Execution Time": 0.057

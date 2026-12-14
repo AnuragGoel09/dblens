@@ -10,8 +10,8 @@
       "Total Cost": 121.53,
       "Plan Rows": 30,
       "Plan Width": 38,
-      "Actual Startup Time": 0.151,
-      "Actual Total Time": 0.258,
+      "Actual Startup Time": 0.214,
+      "Actual Total Time": 0.316,
       "Actual Rows": 30,
       "Actual Loops": 1,
       "Recheck Cond": "(customer_id = ANY ('{17,4242,9001}'::bigint[]))",
@@ -39,8 +39,8 @@
           "Total Cost": 13.11,
           "Plan Rows": 30,
           "Plan Width": 0,
-          "Actual Startup Time": 0.048,
-          "Actual Total Time": 0.048,
+          "Actual Startup Time": 0.035,
+          "Actual Total Time": 0.035,
           "Actual Rows": 30,
           "Actual Loops": 1,
           "Index Cond": "(customer_id = ANY ('{17,4242,9001}'::bigint[]))",
@@ -69,9 +69,9 @@
       "Temp Read Blocks": 0,
       "Temp Written Blocks": 0
     },
-    "Planning Time": 0.298,
+    "Planning Time": 0.285,
     "Triggers": [
     ],
-    "Execution Time": 0.285
+    "Execution Time": 0.346
   }
 ]

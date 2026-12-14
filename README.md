@@ -5,9 +5,9 @@
 DBLens is a free, open-source tool that helps backend developers understand, visualize and optimize
 PostgreSQL queries using execution-plan analysis, with optional AI-powered explanations.
 
-> **Status: early development.** Paste a PostgreSQL JSON plan and DBLens parses it into its full structure
-> with real timings, row counts, costs and buffer usage. Findings and index recommendations arrive in PR 3.
-> See the [roadmap](#roadmap).
+> **Status: early development.** Paste a PostgreSQL JSON plan and DBLens shows its full structure with real
+> timings, rows, costs and buffers, plus evidence-backed findings and conservative index suggestions. No AI
+> involved. See the [roadmap](#roadmap).
 
 ## Principles
 
@@ -72,8 +72,10 @@ To run the backend against the Compose database, publish its port first by uncom
    `EXPLAIN ANALYZE` executes the query, so use a non-production copy for statements that change data.
 2. Open **Query Analyzer**, paste the output (JSON copied from psql's default output, with `+` at line ends,
    works too) and click **Analyze**. Or click **Load sample plan**.
-3. You get execution time, cost and rows, plus every plan node with estimated vs actual rows, loops, time,
-   cost and disk spills.
+3. You get execution time, cost and rows; every plan node with estimated vs actual rows, loops, time and share
+   of time; findings (row misestimates, wasteful scans, repeated work, disk spills, disk reads, hotspots), each
+   with its evidence and limitations; and copyable `CREATE INDEX` suggestions with their trade-offs. DBLens never
+   runs any SQL.
 
 API example:
 
@@ -93,8 +95,8 @@ each decision.
 | PR | Milestone | Status |
 |---|---|---|
 | 1 | Project foundation: Spring Boot, React, Compose, health endpoint, CI | Done |
-| 2 | PostgreSQL JSON plan parser with real fixtures, analyze endpoint | In review |
-| 3 | Deterministic analyzer and index recommendations | Planned |
+| 2 | PostgreSQL JSON plan parser with real fixtures, analyze endpoint | Done |
+| 3 | Deterministic analyzer and index recommendations | In review |
 | 4 | Interactive plan visualization (React Flow) | Planned |
 | 5 | Optional AI explanations (OpenAI-compatible, Gemini, Ollama; BYOK) | Planned |
 | 6 | Before/after plan comparison | Planned |

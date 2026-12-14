@@ -19,6 +19,11 @@ Real PostgreSQL execution plans used by the backend tests and the frontend sampl
 | `estimates-only.json` | Plain `EXPLAIN`: no actuals, buffers or timings |
 | `analyze-no-buffers.json` | `ANALYZE` without `BUFFERS` |
 | `verbose-settings.json` | `VERBOSE` and `SETTINGS`: Output lists, schema, alias, settings |
+| `row-misestimate.json` | 21 rows estimated, 4,000 actual (expression in the filter) |
+| `nested-loop-many-loops.json` | Nested Loop whose indexed inner side runs 4,999 times |
+| `correlated-subplan.json` | Correlated subquery (SubPlan) run 1,999 times |
+| `hash-batches-spill.json` | Hash Join whose hash table needs 16 batches on disk |
+| `index-scan-filter.json` | Index Scan that discards 98% of fetched rows with a filter |
 | `input-formats/psql-aligned-output.txt` | The same JSON as copied from psql's default output |
 
 ## Regenerating

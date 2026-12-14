@@ -1,7 +1,7 @@
 # DBLens — Architecture
 
-Status: PR 1 (foundation) and PR 2 (plan parser and analyze endpoint) implemented. Later PRs are marked
-with their milestone.
+Status: PR 1 (foundation), PR 2 (plan parser) and PR 3 (deterministic analyzer and index recommendations)
+implemented. Later PRs are marked with their milestone.
 
 ## 1. Proposed architecture
 
@@ -26,7 +26,7 @@ database, started together with Docker Compose.
 | Decision | Why |
 |---|---|
 | Single Maven module, modules as Java packages | The spec asks for a modular monolith without over-engineering. Packages with one public entry point each give the same separation as Maven multi-module with far less build ceremony. If a module later needs independent release (for example the parser for the CLI in PR 8), it can be extracted then. |
-| Domain packages (`plan.*`, `analysis`, `recommendation`, `comparison`) are plain Java with **no Spring imports** | The parser and analyzer must be testable without starting Spring Boot. An ArchUnit test will enforce this from PR 2, when those packages exist. |
+| Domain packages (`plan.*`, `analysis`, `recommendation`, `comparison`) are plain Java with **no Spring imports** | The parser and analyzer must be testable without starting Spring Boot. Enforced by `ArchitectureTest`, along with the direction plan ← analysis ← recommendation. |
 | **Analysis is stateless by default** — nothing about a submitted plan is stored on the server | Execution plans expose table, column and index names. The spec requires explicit consent before a report is uploaded. So `POST /plans/analyze` returns the full result and keeps nothing; analysis history lives in the browser (localStorage). The database is used only for reports a user explicitly chooses to share. |
 | BYOK LLM keys are kept in the browser (sessionStorage) and sent per request; the server never persists them | Satisfies "do not store API keys in plaintext" without building key encryption and rotation. Keys are redacted from logs. A server-side Ollama URL can be configured by the operator through an environment variable. |
 | Errors use RFC 9457 Problem Details (`application/problem+json`) | Spring 6 supports this natively; it gives clients a stable, documented error shape and never includes stack traces. |
@@ -43,8 +43,8 @@ database, started together with Docker Compose.
 | `health` | Health check incl. database reachability | yes | 1 |
 | `plan.parser` | Parse PostgreSQL `EXPLAIN (FORMAT JSON)` output (also psql aligned output) into the plan model; reject bad input with a reason and JSON path | **no** | 2 ✅ |
 | `plan.model` | Immutable plan model. Every metric is a value or `null` (absent); estimates, actuals and buffers are separate records. `PlanMetrics` gives root-based totals | **no** | 2 ✅ |
-| `analysis` | Rule-based findings (severity, title, explanation, evidence, suggested investigation, limitations) | **no** | 3 |
-| `recommendation` | Conservative index recommendations with trade-offs; SQL is text only, never executed | **no** | 3 |
+| `analysis` | Rule-based findings (severity, confidence, evidence, suggested investigation, limitations) and per-node self time | **no** | 3 ✅ |
+| `recommendation` | Conservative index recommendations from simple AND conditions; SQL is text only, never executed | **no** | 3 ✅ |
 | `comparison` | Before/after metrics and structural diff | **no** | 6 |
 | `explain` | `LlmProvider` interface + OpenAI-compatible, Gemini, Ollama adapters; grounded prompts built from analyzer output | adapters only | 5 |
 | `report` | JSON/Markdown export, opt-in shared reports, retention job | yes | 7 |
@@ -149,26 +149,34 @@ Base path `/api/v1`. JSON in and out. Request bodies are limited to 2 MiB, JSON 
 | Method & path | Purpose | Success | Errors | PR |
 |---|---|---|---|---|
 | `GET /health` | Service and database status | 200 `{status:"UP", version, database:{status:"UP"}}`; 503 if the database is down | — | 1 |
-| `POST /plans/analyze` | Parse and analyze one plan. `plan` is the JSON or the raw pasted text. Optional `query` text is never executed | 200 `AnalysisResponse` | 400 `VALIDATION_ERROR`/`MALFORMED_JSON`, 413 `PAYLOAD_TOO_LARGE`, 422 `UNPARSEABLE_PLAN` with `reason` (EMPTY_INPUT, MALFORMED_JSON, NOT_A_PLAN, MULTIPLE_PLANS, INVALID_FIELD, TOO_LARGE) and `path` | 2 ✅ (findings: 3) |
+| `POST /plans/analyze` | Parse and analyze one plan. `plan` is the JSON or the raw pasted text. Optional `query` text is never executed | 200 `AnalysisResponse` | 400 `VALIDATION_ERROR`/`MALFORMED_JSON`, 413 `PAYLOAD_TOO_LARGE`, 422 `UNPARSEABLE_PLAN` with `reason` (EMPTY_INPUT, MALFORMED_JSON, NOT_A_PLAN, MULTIPLE_PLANS, INVALID_FIELD, TOO_LARGE) and `path` | 2–3 ✅ |
 | `POST /plans/compare` | Compare `before` and `after` plans | 200 `ComparisonResponse` | as above | 6 |
 | `POST /plans/explain` | LLM explanation of an analysis the client sends back (stateless) | 200 `{explanation, facts[], hypotheses[], provider}` | 400, 422, 502 `LLM_PROVIDER_ERROR`, 504 `LLM_TIMEOUT` | 5 |
 | `POST /reports` | Share a report; body must contain `"consent": true` | 201 `{id, url, deleteToken, expiresAt}` | 400, 413 | 7 |
 | `GET /reports/{id}` | Fetch a shared report | 200 report | 404 | 7 |
 | `DELETE /reports/{id}` | Delete with `X-Delete-Token` header | 204 | 403, 404 | 7 |
 
-`AnalysisResponse` (shape from the spec):
+`AnalysisResponse`:
 
 ```json
 {
   "analysisId": "uuid (client-side identifier, not stored on the server)",
-  "summary":  { "nodeCount": 7, "hasActuals": true, "hasBuffers": true, "rootNodeType": "Hash Join" },
-  "metrics":  { "planningTimeMs": 0.41, "executionTimeMs": 182.3, "totalCost": 1832.5,
-                "actualRows": 1200, "sharedHitBlocks": 845, "sharedReadBlocks": 12 },
-  "plan":     { "nodeType": "...", "estimates": {}, "actuals": {}, "buffers": {}, "children": [] },
-  "findings": [ { "id": "seq-scan-large-relation", "severity": "WARNING", "title": "...",
-                  "explanation": "...", "evidence": [ { "nodeId": "n3", "metric": "actualRows", "value": 980000 } ],
-                  "suggestedInvestigation": "...", "limitations": "..." } ],
-  "recommendations": [ { "type": "INDEX", "sql": "CREATE INDEX ...", "rationale": "...", "tradeOffs": "..." } ]
+  "summary":   { "nodeCount": 4, "maxDepth": 2, "rootNodeType": "Hash Join",
+                 "capabilities": { "costs": true, "actuals": true, "timing": true, "buffers": true },
+                 "settings": {}, "unavailableMetrics": [] },
+  "metrics":   { "planningTimeMs": 0.6, "executionTimeMs": 13.2, "totalCost": 4834.68,
+                 "estimatedRows": 4067, "actualRows": 4000, "sharedHitBlocks": 1874, "sharedReadBlocks": 0 },
+  "plan":      { "id": "n0", "nodeType": "Hash Join", "estimates": {}, "actuals": {}, "buffers": {},
+                 "details": { "Hash Cond": "..." }, "children": [] },
+  "nodeStats": { "n1": { "inclusiveTimeMs": 8.98, "selfTimeMs": 8.98, "selfTimeShare": 0.68, "timingPrecise": true } },
+  "findings":  [ { "ruleId": "seq-scan-filter-discards-rows", "severity": "WARNING", "confidence": "MEDIUM",
+                   "title": "...", "explanation": "...", "nodeIds": ["n1"],
+                   "evidence": [ { "nodeId": "n1", "label": "Rows removed by filter", "value": 196000 } ],
+                   "suggestedInvestigation": "...", "limitations": "..." } ],
+  "recommendations": [ { "id": "rec-1", "relation": "orders", "columns": ["status"],
+                         "sql": "CREATE INDEX CONCURRENTLY idx_orders_status ON orders (status);",
+                         "rationale": "...", "tradeOffs": "...", "caveats": ["..."], "confidence": "MEDIUM",
+                         "basedOn": ["seq-scan-filter-discards-rows"], "nodeIds": ["n1"] } ]
 }
 ```
 
@@ -202,11 +210,17 @@ minimal animation. (The spec refers to a visual reference image; it was not incl
 follows the written direction. The theme lives in `frontend/src/index.css` so it can be adjusted when the
 image is available.)
 
-## 6. Things deliberately smaller than the full spec
+## 6. Deferred and out of scope
+
+AI functionality (explanations, follow-up questions, rewrite suggestions) is PR 5 and always optional. The
+deterministic analyzer's structured findings are designed to become the LLM's grounded context. The full list
+of what PR 3 deliberately leaves out, AI-related and otherwise, is in `docs/pr/PR-03-analyzer.md`.
+
+## 7. Things deliberately smaller than the full spec
 
 | Spec item | MVP approach | Reason |
 |---|---|---|
 | Text-format `EXPLAIN` input | JSON only first; text format documented as unsupported with a clear error | Text output is ambiguous to parse reliably; JSON is the spec's stated primary format |
-| Index recommendations from column metadata | Plan-only evidence (filters, join and sort keys) | No database connection in the MVP, so table statistics and existing indexes aren't visible |
+| Index recommendations from column metadata | Plan-only evidence: filters and nested-loop join keys, simple AND conditions only | No database connection in the MVP, so table statistics and existing indexes aren't visible |
 | Rate limiting | In-process limiter, only if public hosting needs it | No demonstrated need yet |
 | MCP server / CLI | PR 8, after the core is stable | Per spec |

@@ -8,21 +8,35 @@ import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
 /**
- * Keeps domain logic independent of the framework, so the parser and (from PR 3) the analyzer stay
- * testable without Spring and reusable from the planned CLI.
+ * Keeps domain logic independent of the framework, so the parser, analyzer and advisor stay
+ * testable without Spring and reusable from the planned CLI and MCP server.
  */
 @AnalyzeClasses(packages = "dev.dblens", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
 
+    private static final String[] DOMAIN = {"dev.dblens.plan..", "dev.dblens.analysis..", "dev.dblens.recommendation.."};
+
     @ArchTest
     static final ArchRule domainDoesNotDependOnSpring = noClasses()
-            .that().resideInAPackage("dev.dblens.plan..")
+            .that().resideInAnyPackage(DOMAIN)
             .should().dependOnClassesThat().resideInAnyPackage("org.springframework..", "jakarta..")
-            .because("the parser and plan model must be usable and testable without Spring");
+            .because("the parser, analyzer and advisor must be usable and testable without Spring");
 
     @ArchTest
     static final ArchRule domainDoesNotDependOnWebLayer = noClasses()
-            .that().resideInAPackage("dev.dblens.plan..")
+            .that().resideInAnyPackage(DOMAIN)
             .should().dependOnClassesThat().resideInAnyPackage("dev.dblens.api..", "dev.dblens.config..")
             .because("dependencies point inwards: api and config use the domain, never the reverse");
+
+    @ArchTest
+    static final ArchRule layersPointInwards = noClasses()
+            .that().resideInAnyPackage("dev.dblens.plan..")
+            .should().dependOnClassesThat().resideInAnyPackage("dev.dblens.analysis..", "dev.dblens.recommendation..")
+            .because("plan model <- analysis <- recommendation");
+
+    @ArchTest
+    static final ArchRule analysisDoesNotDependOnRecommendation = noClasses()
+            .that().resideInAnyPackage("dev.dblens.analysis..")
+            .should().dependOnClassesThat().resideInAnyPackage("dev.dblens.recommendation..")
+            .because("recommendations are built from findings, not the other way round");
 }

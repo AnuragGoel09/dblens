@@ -48,8 +48,16 @@ class PlanControllerTest {
                 .andExpect(jsonPath("$.plan.nodeType").value("Hash Join"))
                 .andExpect(jsonPath("$.plan.details['Hash Cond']").value("(o.customer_id = c.id)"))
                 .andExpect(jsonPath("$.plan.children[1].children[0].relationName").value("customers"))
-                .andExpect(jsonPath("$.findings").isEmpty())
-                .andExpect(jsonPath("$.recommendations").isEmpty());
+                .andExpect(jsonPath("$.nodeStats.n1.selfTimeMs").isNumber())
+                .andExpect(jsonPath("$.nodeStats.n1.timingPrecise").value(true))
+                .andExpect(jsonPath("$.findings[0].ruleId").value("seq-scan-filter-discards-rows"))
+                .andExpect(jsonPath("$.findings[0].severity").value("WARNING"))
+                .andExpect(jsonPath("$.findings[0].nodeIds[0]").value("n1"))
+                .andExpect(jsonPath("$.findings[0].evidence[?(@.label == 'Rows removed by filter')].value").value(196000))
+                .andExpect(jsonPath("$.findings[0].limitations").isString())
+                .andExpect(jsonPath("$.recommendations[0].sql")
+                        .value("CREATE INDEX CONCURRENTLY idx_orders_status ON orders (status);"))
+                .andExpect(jsonPath("$.recommendations[0].tradeOffs").isString());
     }
 
     @Test
@@ -74,7 +82,9 @@ class PlanControllerTest {
                 .andExpect(jsonPath("$.metrics.executionTimeMs").doesNotExist())
                 .andExpect(jsonPath("$.metrics.actualRows").doesNotExist())
                 .andExpect(jsonPath("$.plan.actuals").doesNotExist())
-                .andExpect(jsonPath("$.summary.unavailableMetrics", hasItems("executionTimeMs", "actualRows")));
+                .andExpect(jsonPath("$.summary.unavailableMetrics", hasItems("executionTimeMs", "actualRows")))
+                .andExpect(jsonPath("$.findings[0].ruleId").value("limited-input"))
+                .andExpect(jsonPath("$.recommendations").isEmpty());
     }
 
     @Test

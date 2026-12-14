@@ -8,10 +8,10 @@
       "Alias": "orders",
       "Startup Cost": 0.00,
       "Total Cost": 4188.00,
-      "Plan Rows": 4067,
+      "Plan Rows": 4153,
       "Plan Width": 14,
-      "Actual Startup Time": 0.008,
-      "Actual Total Time": 9.043,
+      "Actual Startup Time": 0.009,
+      "Actual Total Time": 8.969,
       "Actual Rows": 4000,
       "Actual Loops": 1,
       "Filter": "(status = 'pending'::text)",
@@ -28,8 +28,8 @@
       "Temp Written Blocks": 0
     },
     "Planning": {
-      "Shared Hit Blocks": 78,
-      "Shared Read Blocks": 0,
+      "Shared Hit Blocks": 77,
+      "Shared Read Blocks": 1,
       "Shared Dirtied Blocks": 0,
       "Shared Written Blocks": 0,
       "Local Hit Blocks": 0,
@@ -39,9 +39,9 @@
       "Temp Read Blocks": 0,
       "Temp Written Blocks": 0
     },
-    "Planning Time": 0.258,
+    "Planning Time": 0.257,
     "Triggers": [
     ],
-    "Execution Time": 9.214
+    "Execution Time": 9.123
   }
 ]

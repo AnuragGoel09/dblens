@@ -1,8 +1,12 @@
 package dev.dblens.api;
 
+import dev.dblens.analysis.AnalysisResult;
+import dev.dblens.analysis.Finding;
+import dev.dblens.analysis.NodeStats;
 import dev.dblens.plan.model.ParsedPlan;
 import dev.dblens.plan.model.PlanMetrics;
 import dev.dblens.plan.model.PlanNode;
+import dev.dblens.recommendation.IndexRecommendation;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -11,18 +15,20 @@ import java.util.UUID;
  * Result of analyzing one plan. Nothing here is stored on the server; {@code analysisId} only lets
  * the browser refer to this result in its local history.
  *
- * <p>{@code findings} and {@code recommendations} are empty until the deterministic analyzer lands
- * (PR 3); they are part of the contract now so clients don't change shape later.
+ * <p>{@code findings} and {@code recommendations} come from the deterministic analyzer (no AI);
+ * {@code nodeStats} holds derived per-node values (self time, share of execution time) keyed by
+ * node id, for highlighting nodes in the UI.
  */
 public record AnalysisResponse(
         UUID analysisId,
         Summary summary,
         Metrics metrics,
         PlanNode plan,
-        List<Object> findings,
-        List<Object> recommendations) {
+        Map<String, NodeStats> nodeStats,
+        List<Finding> findings,
+        List<IndexRecommendation> recommendations) {
 
-    public static AnalysisResponse of(ParsedPlan plan) {
+    public static AnalysisResponse of(ParsedPlan plan, AnalysisResult analysis, List<IndexRecommendation> recommendations) {
         PlanMetrics m = PlanMetrics.of(plan);
         return new AnalysisResponse(
                 UUID.randomUUID(),
@@ -32,8 +38,9 @@ public record AnalysisResponse(
                         m.actualRows(), m.sharedHitBlocks(), m.sharedReadBlocks(), m.tempReadBlocks(),
                         m.tempWrittenBlocks()),
                 plan.root(),
-                List.of(),
-                List.of());
+                analysis.nodeStats(),
+                analysis.findings(),
+                recommendations);
     }
 
     public record Summary(

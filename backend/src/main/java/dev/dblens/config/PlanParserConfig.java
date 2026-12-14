@@ -1,11 +1,13 @@
 package dev.dblens.config;
 
+import dev.dblens.analysis.PlanAnalyzer;
 import dev.dblens.plan.parser.ParserLimits;
 import dev.dblens.plan.parser.PlanParser;
+import dev.dblens.recommendation.IndexAdvisor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** Wires the framework-free parser into Spring, applying the configured limits. */
+/** Wires the framework-free parser, analyzer and index advisor into Spring. */
 @Configuration
 public class PlanParserConfig {
 
@@ -16,5 +18,15 @@ public class PlanParserConfig {
                 ParserLimits.DEFAULT.maxDepth(),
                 properties.maxJsonDepth(),
                 (int) Math.min(Integer.MAX_VALUE, properties.maxRequestBytes())));
+    }
+
+    @Bean
+    PlanAnalyzer planAnalyzer() {
+        return new PlanAnalyzer();
+    }
+
+    @Bean
+    IndexAdvisor indexAdvisor() {
+        return new IndexAdvisor();
     }
 }

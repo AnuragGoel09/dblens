@@ -16,6 +16,9 @@ import PageHeader from "../components/PageHeader";
 import MetricCard from "../components/MetricCard";
 import Placeholder from "../components/Placeholder";
 import PlanTree from "../components/PlanTree";
+import FindingsPanel from "../components/FindingsPanel";
+import RecommendationsPanel from "../components/RecommendationsPanel";
+import { allNodes, describeNode, severityByNode } from "../lib/plan";
 import { checkJson } from "../lib/checkJson";
 import { formatMs, formatNumber } from "../lib/format";
 import { useAnalyzePlan, type AnalysisResponse } from "../api/plans";
@@ -129,19 +132,29 @@ export default function AnalyzerPage() {
         milestone="PR 4 · Visualization"
       />
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        <Placeholder
-          icon={ListChecks}
-          title="Key findings"
-          description="Evidence-backed issues such as row misestimates, costly nested loops and disk sorts, each with severity and limitations."
-          milestone="PR 3 · Analyzer"
-        />
-        <Placeholder
-          icon={Lightbulb}
-          title="Index recommendations"
-          description="Conservative, copyable CREATE INDEX suggestions with write and storage trade-offs. Never executed automatically."
-          milestone="PR 3 · Analyzer"
-        />
+      <div className="mt-6 grid items-start gap-4 lg:grid-cols-2">
+        {result ? (
+          <>
+            <FindingsPanel
+              findings={result.findings}
+              nodeLabels={Object.fromEntries(allNodes(result.plan).map((n) => [n.id, describeNode(n)]))}
+            />
+            <RecommendationsPanel recommendations={result.recommendations} />
+          </>
+        ) : (
+          <>
+            <Placeholder
+              icon={ListChecks}
+              title="Key findings"
+              description="Evidence-backed issues such as row misestimates, wasteful filters, repeated work and disk spills, each with severity, evidence and limitations."
+            />
+            <Placeholder
+              icon={Lightbulb}
+              title="Index recommendations"
+              description="Conservative, copyable CREATE INDEX suggestions with write and storage trade-offs. Never executed automatically."
+            />
+          </>
+        )}
       </div>
 
       <Placeholder
@@ -176,7 +189,7 @@ function PlanStructure({ result }: { result: AnalysisResponse }) {
           timings and buffer usage.
         </p>
       )}
-      <PlanTree root={result.plan} />
+      <PlanTree root={result.plan} nodeStats={result.nodeStats} nodeSeverity={severityByNode(result.findings)} />
       {missing.length > 0 && (
         <p className="mt-3 text-xs text-slate-500">Not in this plan: {missing.join(", ")}.</p>
       )}

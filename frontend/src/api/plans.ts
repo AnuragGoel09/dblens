@@ -57,6 +57,55 @@ export interface Capabilities {
   buffers: boolean;
 }
 
+export type Severity = "INFO" | "WARNING" | "CRITICAL";
+export type Confidence = "LOW" | "MEDIUM" | "HIGH";
+
+export interface Evidence {
+  nodeId?: string;
+  label: string;
+  value: string | number | boolean;
+}
+
+/** One evidence-backed observation from the deterministic analyzer (no AI). */
+export interface Finding {
+  ruleId: string;
+  severity: Severity;
+  confidence: Confidence;
+  title: string;
+  explanation: string;
+  nodeIds: string[];
+  evidence: Evidence[];
+  suggestedInvestigation: string;
+  limitations: string;
+}
+
+/** Index suggestion. The SQL is text to review; DBLens never executes it. */
+export interface IndexRecommendation {
+  id: string;
+  relation: string;
+  columns: string[];
+  sql: string;
+  rationale: string;
+  tradeOffs: string;
+  caveats: string[];
+  confidence: Confidence;
+  basedOn: string[];
+  nodeIds: string[];
+}
+
+/** Derived per-node values. Absent fields mean the plan lacks the data. */
+export interface NodeStats {
+  nodeId: string;
+  inclusiveTimeMs?: number;
+  selfTimeMs?: number;
+  /** 0–1 share of execution time spent in the node itself. */
+  selfTimeShare?: number;
+  selfSharedRead?: number;
+  selfTempWritten?: number;
+  /** False when PostgreSQL's rounding makes the derived times unreliable. */
+  timingPrecise: boolean;
+}
+
 export interface AnalysisResponse {
   analysisId: string;
   summary: {
@@ -79,8 +128,9 @@ export interface AnalysisResponse {
     tempWrittenBlocks?: number;
   };
   plan: PlanNode;
-  findings: unknown[];
-  recommendations: unknown[];
+  nodeStats: Record<string, NodeStats>;
+  findings: Finding[];
+  recommendations: IndexRecommendation[];
 }
 
 /** Sends the pasted text as-is; the server accepts JSON and psql's aligned output. */

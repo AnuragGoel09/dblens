@@ -7,11 +7,11 @@
       "Parallel Aware": false,
       "Async Capable": false,
       "Startup Cost": 4688.00,
-      "Total Cost": 4886.70,
-      "Plan Rows": 19870,
+      "Total Cost": 4886.87,
+      "Plan Rows": 19887,
       "Plan Width": 16,
-      "Actual Startup Time": 33.019,
-      "Actual Total Time": 35.151,
+      "Actual Startup Time": 33.916,
+      "Actual Total Time": 36.352,
       "Actual Rows": 20000,
       "Actual Loops": 1,
       "Output": ["customer_id", "count(*)"],
@@ -44,7 +44,7 @@
           "Plan Rows": 200000,
           "Plan Width": 8,
           "Actual Startup Time": 0.003,
-          "Actual Total Time": 10.397,
+          "Actual Total Time": 10.382,
           "Actual Rows": 200000,
           "Actual Loops": 1,
           "Output": ["id", "customer_id", "status", "total", "created_at"],
@@ -79,9 +79,9 @@
       "Temp Read Blocks": 0,
       "Temp Written Blocks": 0
     },
-    "Planning Time": 0.179,
+    "Planning Time": 0.174,
     "Triggers": [
     ],
-    "Execution Time": 36.129
+    "Execution Time": 37.295
   }
 ]

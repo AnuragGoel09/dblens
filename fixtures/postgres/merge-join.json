@@ -6,11 +6,11 @@
       "Async Capable": false,
       "Join Type": "Inner",
       "Startup Cost": 0.58,
-      "Total Cost": 13947.32,
+      "Total Cost": 13947.58,
       "Plan Rows": 200000,
       "Plan Width": 30,
-      "Actual Startup Time": 0.098,
-      "Actual Total Time": 100.753,
+      "Actual Startup Time": 0.123,
+      "Actual Total Time": 106.505,
       "Actual Rows": 200000,
       "Actual Loops": 1,
       "Inner Unique": true,
@@ -36,11 +36,11 @@
           "Relation Name": "orders",
           "Alias": "o",
           "Startup Cost": 0.29,
-          "Total Cost": 10680.03,
+          "Total Cost": 10680.29,
           "Plan Rows": 200000,
           "Plan Width": 16,
           "Actual Startup Time": 0.009,
-          "Actual Total Time": 74.581,
+          "Actual Total Time": 80.035,
           "Actual Rows": 200000,
           "Actual Loops": 1,
           "Shared Hit Blocks": 200005,
@@ -67,8 +67,8 @@
           "Total Cost": 717.29,
           "Plan Rows": 20000,
           "Plan Width": 30,
-          "Actual Startup Time": 0.006,
-          "Actual Total Time": 4.787,
+          "Actual Startup Time": 0.007,
+          "Actual Total Time": 5.132,
           "Actual Rows": 20000,
           "Actual Loops": 1,
           "Shared Hit Blocks": 242,
@@ -96,9 +96,9 @@
       "Temp Read Blocks": 0,
       "Temp Written Blocks": 0
     },
-    "Planning Time": 0.403,
+    "Planning Time": 0.419,
     "Triggers": [
     ],
-    "Execution Time": 107.227
+    "Execution Time": 112.788
   }
 ]

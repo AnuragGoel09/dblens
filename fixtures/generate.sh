@@ -77,6 +77,28 @@ capture analyze-no-buffers.json "" "ANALYZE, FORMAT JSON" \
 capture verbose-settings.json "SET work_mem = '1MB';" "ANALYZE, BUFFERS, VERBOSE, SETTINGS, FORMAT JSON" \
   "SELECT customer_id, count(*) FROM orders GROUP BY customer_id"
 
+# ---- Plans that should trigger specific analyzer rules (PR 3) ----
+
+# Planner assumes 0.5% selectivity for "id % 50 = 0" and multiplies it with status: ~20 estimated, 4,000 actual.
+capture row-misestimate.json "" "$FULL" \
+  "SELECT id, total FROM orders WHERE status = 'pending' AND id % 50 = 0"
+
+# Inner side executed once per customer: thousands of loops.
+capture nested-loop-many-loops.json "SET enable_hashjoin = off; SET enable_mergejoin = off;" "$FULL" \
+  "SELECT o.id, c.email FROM customers c JOIN orders o ON o.customer_id = c.id WHERE c.id < 5000"
+
+# Correlated subquery: the SubPlan runs once per outer row.
+capture correlated-subplan.json "" "$FULL" \
+  "SELECT c.id, (SELECT count(*) FROM orders o WHERE o.customer_id = c.id) AS n FROM customers c WHERE c.id < 2000"
+
+# Hash table does not fit in work_mem: multiple batches written to temp files.
+capture hash-batches-spill.json "SET work_mem = '64kB';" "$FULL" \
+  "SELECT o.id, c.email FROM orders o JOIN customers c ON c.id = o.customer_id"
+
+# Index used for one predicate, the other filtered row by row.
+capture index-scan-filter.json "SET enable_seqscan = off; SET enable_bitmapscan = off;" "$FULL" \
+  "SELECT * FROM orders WHERE customer_id BETWEEN 1 AND 4000 AND status = 'pending'"
+
 # psql's default aligned output (with "+" continuation markers), as people copy it from a terminal.
 mkdir -p input-formats
 $PSQL -q -v ON_ERROR_STOP=1 <<SQL > input-formats/psql-aligned-output.txt

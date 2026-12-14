@@ -44,8 +44,37 @@ const ANALYSIS: AnalysisResponse = {
       },
     ],
   },
-  findings: [],
-  recommendations: [],
+  nodeStats: {
+    n0: { nodeId: "n0", inclusiveTimeMs: 42.5, selfTimeMs: 18, selfTimeShare: 0.42, timingPrecise: true },
+    n1: { nodeId: "n1", inclusiveTimeMs: 24.5, selfTimeMs: 24.5, selfTimeShare: 0.58, timingPrecise: true },
+  },
+  findings: [
+    {
+      ruleId: "seq-scan-filter-discards-rows",
+      severity: "WARNING",
+      confidence: "MEDIUM",
+      title: "Sequential scan on orders reads 200,000 rows to return 4,000",
+      explanation: "The sequential scan reads 200,000 rows of orders and the filter discards 196,000 of them (98%).",
+      nodeIds: ["n1"],
+      evidence: [{ nodeId: "n1", label: "Rows removed by filter", value: 196000 }],
+      suggestedInvestigation: "If this query runs often, an index on the filtered column(s) would help.",
+      limitations: "A sequential scan is often the right plan.",
+    },
+  ],
+  recommendations: [
+    {
+      id: "rec-1",
+      relation: "orders",
+      columns: ["status"],
+      sql: "CREATE INDEX CONCURRENTLY idx_orders_status ON orders (status);",
+      rationale: "An index on (status) lets PostgreSQL read only the matching rows.",
+      tradeOffs: "Every index slows down INSERT, UPDATE and DELETE.",
+      caveats: ["Check existing indexes first."],
+      confidence: "MEDIUM",
+      basedOn: ["seq-scan-filter-discards-rows"],
+      nodeIds: ["n1"],
+    },
+  ],
 };
 
 /** Routes fetch calls: health for the sidebar, and the analyze endpoint with the given reply. */
@@ -113,9 +142,40 @@ describe("AnalyzerPage", () => {
     expect(scan).toHaveTextContent("orders");
     expect(scan).toHaveTextContent("actual rows 490 (49 loops)");
 
+    expect(scan).toHaveTextContent("self 58%");
+    expect(within(scan).getByText("Warning")).toBeInTheDocument();
+
     const call = fetchSpy.mock.calls.find(([url]) => String(url).endsWith("/plans/analyze"));
     expect(call?.[1]?.method).toBe("POST");
     expect(JSON.parse(String(call?.[1]?.body))).toEqual({ plan: '[{"Plan": {"Node Type": "Hash Join"}}]' });
+  });
+
+  it("shows findings with evidence and limitations, and copyable index SQL", async () => {
+    mockApi({ status: 200, body: ANALYSIS });
+    renderApp("/app/analyze");
+    typePlan("[]");
+    fireEvent.click(screen.getByRole("button", { name: /^analyze$/i }));
+
+    const finding = await screen.findByTestId("finding");
+    expect(finding).toHaveTextContent("Sequential scan on orders reads 200,000 rows to return 4,000");
+    expect(finding).toHaveTextContent("Warning");
+    expect(finding).toHaveTextContent("Rows removed by filter");
+    expect(finding).toHaveTextContent("196,000");
+    expect(finding).toHaveTextContent("A sequential scan is often the right plan.");
+
+    const rec = screen.getByTestId("recommendation");
+    expect(rec).toHaveTextContent("CREATE INDEX CONCURRENTLY idx_orders_status ON orders (status);");
+    expect(within(rec).getByRole("button", { name: /copy sql/i })).toBeInTheDocument();
+    expect(screen.getByText(/never runs these statements/i)).toBeInTheDocument();
+  });
+
+  it("says so when the checks find nothing", async () => {
+    mockApi({ status: 200, body: { ...ANALYSIS, findings: [], recommendations: [] } });
+    renderApp("/app/analyze");
+    typePlan("[]");
+    fireEvent.click(screen.getByRole("button", { name: /^analyze$/i }));
+    expect(await screen.findByText(/no issues found/i)).toBeInTheDocument();
+    expect(screen.getByText(/no index suggestions/i)).toBeInTheDocument();
   });
 
   it("explains estimate-only plans instead of showing zeros", async () => {
@@ -129,6 +189,9 @@ describe("AnalyzerPage", () => {
           unavailableMetrics: ["executionTimeMs", "actualRows"],
         },
         metrics: { totalCost: 4834.24, estimatedRows: 3900 },
+        nodeStats: {},
+        findings: [],
+        recommendations: [],
       },
     });
     renderApp("/app/analyze");
