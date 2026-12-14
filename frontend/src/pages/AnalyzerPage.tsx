@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Link } from "react-router";
 import {
   AlertCircle,
   Bot,
@@ -7,6 +8,7 @@ import {
   FileJson,
   Lightbulb,
   ListChecks,
+  Maximize2,
   ListTree,
   Network,
   Rows3,
@@ -19,6 +21,8 @@ import PlanTree from "../components/PlanTree";
 import FindingsPanel from "../components/FindingsPanel";
 import RecommendationsPanel from "../components/RecommendationsPanel";
 import { allNodes, describeNode, severityByNode } from "../lib/plan";
+import { saveAnalysis } from "../lib/history";
+import PlanExplorer from "../components/PlanExplorer";
 import { checkJson } from "../lib/checkJson";
 import { formatMs, formatNumber } from "../lib/format";
 import { useAnalyzePlan, type AnalysisResponse } from "../api/plans";
@@ -82,7 +86,7 @@ export default function AnalyzerPage() {
             type="button"
             className="btn-primary"
             disabled={state.kind === "empty" || analysis.isPending}
-            onClick={() => analysis.mutate(input)}
+            onClick={() => analysis.mutate(input, { onSuccess: (data) => void saveAnalysis(data) })}
           >
             <Sparkles className="h-4 w-4" aria-hidden="true" />
             {analysis.isPending ? "Analyzing…" : "Analyze"}
@@ -124,13 +128,33 @@ export default function AnalyzerPage() {
         />
       )}
 
-      <Placeholder
-        className="mt-6 min-h-60"
-        icon={Network}
-        title="Execution plan graph"
-        description="An interactive graph of every plan node, with expensive operations highlighted. Zoom, pan and select a node to inspect it."
-        milestone="PR 4 · Visualization"
-      />
+      {result ? (
+        <section className="mt-6" aria-labelledby="graph-heading">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 id="graph-heading" className="text-sm font-medium text-slate-200">
+              Execution plan graph
+            </h2>
+            <Link
+              to={`/app/plans/${result.analysisId}`}
+              className="inline-flex items-center gap-1.5 text-xs text-violet-300 hover:text-violet-200"
+            >
+              <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" /> Open full view
+            </Link>
+          </div>
+          <PlanExplorer key={result.analysisId} analysis={result} />
+          <p className="mt-2 text-xs text-slate-500">
+            Colour shows the share of execution time spent in each operation itself (or of planner cost for
+            estimate-only plans). Arrows show rows flowing up to the operation that uses them; thicker means more rows.
+          </p>
+        </section>
+      ) : (
+        <Placeholder
+          className="mt-6 min-h-60"
+          icon={Network}
+          title="Execution plan graph"
+          description="Analyze a plan to see every operation as an interactive graph, with expensive operations highlighted. Zoom, pan and select an operation to inspect it."
+        />
+      )}
 
       <div className="mt-6 grid items-start gap-4 lg:grid-cols-2">
         {result ? (

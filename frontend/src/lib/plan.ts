@@ -1,5 +1,14 @@
 import type { Finding, PlanNode, Severity } from "../api/plans";
-import { worst } from "../components/SeverityBadge";
+
+const SEVERITY_ORDER: Severity[] = ["INFO", "WARNING", "CRITICAL"];
+
+/** The most severe of several severities, or undefined for none. */
+export function worst(severities: Severity[]): Severity | undefined {
+  return severities.reduce<Severity | undefined>(
+    (acc, s) => (acc === undefined || SEVERITY_ORDER.indexOf(s) > SEVERITY_ORDER.indexOf(acc) ? s : acc),
+    undefined,
+  );
+}
 
 /** "Seq Scan on orders", "Index Scan using idx on orders", "Hash Join". */
 export function describeNode(node: PlanNode): string {

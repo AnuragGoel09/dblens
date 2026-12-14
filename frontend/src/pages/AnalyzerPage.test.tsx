@@ -2,6 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import { renderApp } from "../test/renderApp";
 import { checkJson } from "../lib/checkJson";
 import type { AnalysisResponse } from "../api/plans";
+import { loadHistory } from "../lib/history";
 
 const HEALTH = { status: "UP", version: "0.1.0", database: { status: "UP" } };
 
@@ -167,6 +168,18 @@ describe("AnalyzerPage", () => {
     expect(rec).toHaveTextContent("CREATE INDEX CONCURRENTLY idx_orders_status ON orders (status);");
     expect(within(rec).getByRole("button", { name: /copy sql/i })).toBeInTheDocument();
     expect(screen.getByText(/never runs these statements/i)).toBeInTheDocument();
+  });
+
+  it("shows the interactive graph, opens the full view link and saves to local history", async () => {
+    mockApi({ status: 200, body: ANALYSIS });
+    renderApp("/app/analyze");
+    typePlan("[]");
+    fireEvent.click(screen.getByRole("button", { name: /^analyze$/i }));
+
+    expect(await screen.findByTestId("plan-graph")).toBeInTheDocument();
+    expect(screen.getByTestId("node-detail")).toHaveTextContent("Seq Scan on orders");
+    expect(screen.getByRole("link", { name: /open full view/i })).toHaveAttribute("href", `/app/plans/${ANALYSIS.analysisId}`);
+    expect(loadHistory().map((e) => e.id)).toEqual([ANALYSIS.analysisId]);
   });
 
   it("says so when the checks find nothing", async () => {

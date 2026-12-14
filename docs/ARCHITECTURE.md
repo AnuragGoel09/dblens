@@ -1,7 +1,7 @@
 # DBLens — Architecture
 
-Status: PR 1 (foundation), PR 2 (plan parser) and PR 3 (deterministic analyzer and index recommendations)
-implemented. Later PRs are marked with their milestone.
+Status: PR 1 (foundation), PR 2 (plan parser), PR 3 (deterministic analyzer and index recommendations) and
+PR 4 (interactive visualization) implemented. Later PRs are marked with their milestone.
 
 ## 1. Proposed architecture
 
@@ -32,7 +32,8 @@ database, started together with Docker Compose.
 | Errors use RFC 9457 Problem Details (`application/problem+json`) | Spring 6 supports this natively; it gives clients a stable, documented error shape and never includes stack traces. |
 | Spring JDBC rather than JPA for now | The only table planned is a JSONB blob with an expiry date. JPA adds mapping and lazy-loading complexity with no benefit here. JPA can be introduced if a real relational model appears. |
 | No Redis | No demonstrated need. Rate limiting (if public hosting needs it) can start in-process. |
-| Tailwind v4 + React Router + TanStack Query in the frontend | Per spec. React Flow, Monaco and Recharts arrive with the PRs that need them, to keep PR 1 small. |
+| Tailwind v4 + React Router + TanStack Query in the frontend | Per spec. React Flow arrived with the graph (PR 4); Monaco and Recharts arrive with the PRs that need them. |
+| Graph layout and model are plain TypeScript, React Flow only renders | Unit-testable without a browser; a simple tidy-tree layout fits plans (always trees) without dagre/elk. |
 
 ### Backend modules (Java packages under `dev.dblens`)
 
@@ -196,10 +197,10 @@ Routes (React Router):
 | Route | Page | Contents |
 |---|---|---|
 | `/` | Landing | Hero, product preview, features, how it works, example analysis, GitHub and docs CTAs. States: free and open source, no sign-up, no database connection, works with pasted EXPLAIN JSON |
-| `/app/analyze` | Dashboard / Query Analyzer | Plan input editor (Monaco from PR 2), Analyze button, cards for execution time, total cost and rows, plan graph (PR 4), findings, recommendations, AI panel (PR 5) |
-| `/app/plans/:analysisId` | Execution Plan Details | Full-screen graph and node inspector, loaded from browser history |
+| `/app/analyze` | Dashboard / Query Analyzer | Plan input, Analyze button, cards for execution time, total cost and rows, plan structure list, interactive graph with node details (PR 4), findings, recommendations (PR 3), AI panel (PR 5) |
+| `/app/plans/:analysisId` | Execution Plan Details | Full-height graph and node inspector, findings and recommendations, loaded from browser history (PR 4) |
 | `/app/compare` | Plan Comparison | Two inputs, metric deltas, structural diff, Recharts charts (PR 6) |
-| `/app/history` | Analysis History | Analyses stored in this browser only, with delete |
+| `/app/history` | Analysis History | Last 20 analyses stored in this browser only (localStorage), with open, delete and clear all (PR 4) |
 | `/app/settings` | Settings | LLM provider, BYOK key (session only), model, Ollama URL |
 | `/docs` | About / Documentation | Input format, how to capture EXPLAIN JSON, limitations, security model |
 

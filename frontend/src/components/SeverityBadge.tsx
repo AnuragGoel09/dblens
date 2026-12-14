@@ -15,13 +15,3 @@ export default function SeverityBadge({ severity }: { severity: Severity }) {
     </span>
   );
 }
-
-const ORDER: Severity[] = ["INFO", "WARNING", "CRITICAL"];
-
-/** The most severe of several severities, or undefined for none. */
-export function worst(severities: Severity[]): Severity | undefined {
-  return severities.reduce<Severity | undefined>(
-    (acc, s) => (acc === undefined || ORDER.indexOf(s) > ORDER.indexOf(acc) ? s : acc),
-    undefined,
-  );
-}
