@@ -2,6 +2,8 @@ package dev.dblens.config;
 
 import dev.dblens.explain.DemoQuota;
 import dev.dblens.explain.ExplanationService;
+import dev.dblens.explain.PlanAgent;
+import dev.dblens.explain.ReviewService;
 import dev.dblens.explain.llm.EndpointPolicy;
 import java.net.http.HttpClient;
 import java.time.Clock;
@@ -15,6 +17,16 @@ public class AiConfig {
     @Bean
     ExplanationService explanationService() {
         return new ExplanationService();
+    }
+
+    @Bean
+    PlanAgent planAgent() {
+        return new PlanAgent();
+    }
+
+    @Bean
+    ReviewService reviewService() {
+        return new ReviewService();
     }
 
     @Bean

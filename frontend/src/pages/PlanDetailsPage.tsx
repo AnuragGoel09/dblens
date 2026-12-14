@@ -1,6 +1,7 @@
 import { Link, useParams } from "react-router";
 import { ArrowLeft, SearchX } from "lucide-react";
 import PageHeader from "../components/PageHeader";
+import AiWorkbench from "../components/AiWorkbench";
 import PlanExplorer from "../components/PlanExplorer";
 import FindingsPanel from "../components/FindingsPanel";
 import RecommendationsPanel from "../components/RecommendationsPanel";
@@ -61,6 +62,7 @@ export default function PlanDetailsPage() {
         />
         <RecommendationsPanel recommendations={analysis.recommendations} planInput={entry.planInput} />
       </div>
+      <AiWorkbench analysis={analysis} planInput={entry.planInput} />
     </>
   );
 }

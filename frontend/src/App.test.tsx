@@ -12,6 +12,9 @@ describe("Landing page", () => {
     expect(screen.getByText(/no database connection needed/i)).toBeInTheDocument();
     expect(screen.getByText(/works with pasted explain json/i)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /analyze a plan/i })).toHaveAttribute("href", "/app/analyze");
+    expect(screen.getByRole("heading", { name: /ai that shows its work/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Ask the plan" })).toBeInTheDocument();
+    expect(screen.getByText(/coming soon/i)).toBeInTheDocument();
   });
 });
 

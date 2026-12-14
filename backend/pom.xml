@@ -26,6 +26,8 @@
     </licenses>
 
     <properties>
+        <!-- Explicit, because the jar also contains the AI scorecard tool (dev.dblens.eval.Scorecard). -->
+        <start-class>dev.dblens.DbLensApplication</start-class>
         <java.version>21</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>

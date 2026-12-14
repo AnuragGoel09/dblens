@@ -23,7 +23,7 @@ import RecommendationsPanel from "../components/RecommendationsPanel";
 import { allNodes, describeNode, severityByNode } from "../lib/plan";
 import { saveAnalysis } from "../lib/history";
 import PlanExplorer from "../components/PlanExplorer";
-import ExplainAction from "../components/ExplainAction";
+import AiWorkbench from "../components/AiWorkbench";
 import { checkJson } from "../lib/checkJson";
 import { formatMs, formatNumber } from "../lib/format";
 import { useAnalyzePlan, type AnalysisResponse } from "../api/plans";
@@ -192,27 +192,21 @@ export default function AnalyzerPage() {
         )}
       </div>
 
-      <section className="card mt-6 space-y-3 p-4" aria-labelledby="ai-heading">
-        <div className="flex items-center gap-2">
-          <Bot className="h-4 w-4 text-accent-purple" aria-hidden="true" />
-          <h2 id="ai-heading" className="text-sm font-medium text-slate-200">AI analysis (optional)</h2>
-        </div>
-        {result ? (
-          <ExplainAction
-            key={result.analysisId}
-            planInput={analyzedInput}
-            scope={{ type: "PLAN" }}
-            label="Explain this plan with AI"
-            nodeLabels={Object.fromEntries(allNodes(result.plan).map((n) => [n.id, describeNode(n)]))}
-            allowQuestion
-          />
-        ) : (
+      {result ? (
+        <AiWorkbench key={result.analysisId} analysis={result} planInput={analyzedInput} />
+      ) : (
+        <section className="card mt-6 space-y-3 p-4" aria-labelledby="ai-heading">
+          <div className="flex items-center gap-2">
+            <Bot className="h-4 w-4 text-accent-purple" aria-hidden="true" />
+            <h2 id="ai-heading" className="text-sm font-medium text-slate-200">AI analysis (optional)</h2>
+          </div>
           <p className="text-sm text-slate-500">
-            Analyze a plan, then get a plain-language explanation grounded in its numbers and findings. Uses the free demo,
+            Analyze a plan, then get a plain-language explanation, ask questions the AI answers by looking things up in the
+            plan, or get a second opinion on the findings. Every number is checked against your plan. Uses the free demo,
             your own API key, or Ollama on your computer (see Settings).
           </p>
-        )}
-      </section>
+        </section>
+      )}
     </>
   );
 }

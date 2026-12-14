@@ -66,24 +66,7 @@ public final class ContextBuilder {
         Set<String> nodeIds = selectNodes(plan.root(), analysis, scope, findings, byId, parents, recommendation);
 
         ObjectNode root = mapper.createObjectNode();
-        ObjectNode statement = root.putObject("statement");
-        putNumber(statement, "planningTimeMs", plan.planningTimeMs(), 3);
-        putNumber(statement, "executionTimeMs", plan.executionTimeMs(), 3);
-        statement.put("operationCount", byId.size());
-        ObjectNode captured = statement.putObject("captured");
-        captured.put("costs", plan.capabilities().costs());
-        captured.put("analyze", plan.capabilities().actuals());
-        captured.put("timing", plan.capabilities().timing());
-        captured.put("buffers", plan.capabilities().buffers());
-        ObjectNode settings = mapper.createObjectNode();
-        plan.settings().forEach((k, v) -> {
-            if (SETTINGS.contains(k)) {
-                settings.put(k, v);
-            }
-        });
-        if (!settings.isEmpty()) {
-            statement.set("settings", settings);
-        }
+        root.set("statement", statement(plan, byId.size()));
 
         ArrayNode nodes = root.putArray("nodes");
         plan.root().walk(n -> {
@@ -182,7 +165,30 @@ public final class ContextBuilder {
 
     // ---- serialization ----
 
-    private ObjectNode node(PlanNode n, PlanNode parent, NodeStats stats, Anonymizer anon) {
+    /** Plan-wide values: timings, what EXPLAIN captured, and plan-relevant settings (no identifiers). */
+    ObjectNode statement(ParsedPlan plan, int operationCount) {
+        ObjectNode statement = mapper.createObjectNode();
+        putNumber(statement, "planningTimeMs", plan.planningTimeMs(), 3);
+        putNumber(statement, "executionTimeMs", plan.executionTimeMs(), 3);
+        statement.put("operationCount", operationCount);
+        ObjectNode captured = statement.putObject("captured");
+        captured.put("costs", plan.capabilities().costs());
+        captured.put("analyze", plan.capabilities().actuals());
+        captured.put("timing", plan.capabilities().timing());
+        captured.put("buffers", plan.capabilities().buffers());
+        ObjectNode settings = mapper.createObjectNode();
+        plan.settings().forEach((k, v) -> {
+            if (SETTINGS.contains(k)) {
+                settings.put(k, v);
+            }
+        });
+        if (!settings.isEmpty()) {
+            statement.set("settings", settings);
+        }
+        return statement;
+    }
+
+    ObjectNode node(PlanNode n, PlanNode parent, NodeStats stats, Anonymizer anon) {
         ObjectNode o = mapper.createObjectNode();
         o.put("id", n.id());
         if (parent != null) {
@@ -259,7 +265,7 @@ public final class ContextBuilder {
         return o;
     }
 
-    private ObjectNode finding(Finding f, int index, Anonymizer anon) {
+    ObjectNode finding(Finding f, int index, Anonymizer anon) {
         ObjectNode o = mapper.createObjectNode();
         o.put("index", index);
         o.put("rule", f.ruleId());
@@ -290,7 +296,7 @@ public final class ContextBuilder {
      * The recommendation with every name anonymized. The SQL is rebuilt from placeholders rather than
      * pattern-replaced, because the index name itself embeds the table and column names.
      */
-    private ObjectNode recommendation(IndexRecommendation r, int index, Anonymizer anon) {
+    ObjectNode recommendation(IndexRecommendation r, int index, Anonymizer anon) {
         ObjectNode o = mapper.createObjectNode();
         o.put("index", index);
         String table = anon.relation(r.relation());
@@ -320,7 +326,7 @@ public final class ContextBuilder {
     }
 
     /** Rounded, and written as a plain integer when whole (never "4E+3"), so models read it reliably. */
-    private static void putNumber(ObjectNode o, String key, Double value, int scale) {
+    static void putNumber(ObjectNode o, String key, Double value, int scale) {
         if (value == null) {
             return;
         }
@@ -339,7 +345,7 @@ public final class ContextBuilder {
     }
 
     /** Every number in the context, including numbers written inside text (titles, conditions). */
-    private static Set<Double> collectNumbers(JsonNode root) {
+    static Set<Double> collectNumbers(JsonNode root) {
         Set<Double> numbers = new java.util.HashSet<>();
         collect(root, numbers);
         return numbers;

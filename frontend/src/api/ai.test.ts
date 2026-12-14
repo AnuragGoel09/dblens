@@ -1,4 +1,5 @@
-import { explain } from "./ai";
+import { askPlan, explain, reviewPlan } from "./ai";
+import { ApiError } from "./client";
 import { DEFAULT_AI_SETTINGS, setApiKey } from "../lib/aiSettings";
 
 const EXPLANATION = {
@@ -69,5 +70,49 @@ describe("explain", () => {
     await expect(
       explain({ planInput: "[]", scope: { type: "PLAN" } }, { ...DEFAULT_AI_SETTINGS, mode: "ollama-browser", ollamaModel: "m" }),
     ).rejects.toMatchObject({ problem: { code: "OLLAMA_UNREACHABLE" } });
+  });
+});
+
+describe("askPlan", () => {
+  const ANSWER = { answer: "a", answerVerified: true, nodeIds: [], hypotheses: [], followUps: [], lookups: [], structured: true,
+    anonymized: true, verification: { allNumbersVerified: true, unverifiedNumbers: [], unknownNodeIds: [] }, provider: "p" };
+
+  it("sends the question and earlier turns; the demo never gets a provider", async () => {
+    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(json(ANSWER));
+    await askPlan({ planInput: "[]", question: "why?", history: [{ role: "user", content: "hi" }] }, DEFAULT_AI_SETTINGS);
+    expect(spy.mock.calls[0]?.[0]).toBe("/api/v1/plans/ask");
+    const body = requestBody(spy, 0);
+    expect(body).toEqual({ plan: "[]", question: "why?", history: [{ role: "user", content: "hi" }], anonymize: true });
+  });
+
+  it("refuses browser-side Ollama, whose lookups the server can't run", async () => {
+    const spy = vi.spyOn(globalThis, "fetch");
+    await expect(askPlan({ planInput: "[]", question: "q", history: [] },
+      { ...DEFAULT_AI_SETTINGS, mode: "ollama-browser", ollamaModel: "llama3.2" })).rejects.toBeInstanceOf(ApiError);
+    expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe("reviewPlan", () => {
+  it("uses the user's provider in own-key mode", async () => {
+    setApiKey("session-key-test");
+    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(json({}));
+    await reviewPlan("[]", { ...DEFAULT_AI_SETTINGS, mode: "own", preset: "GROQ", model: "m" });
+    expect(spy.mock.calls[0]?.[0]).toBe("/api/v1/plans/review");
+    expect(requestBody(spy, 0).provider).toEqual({ preset: "GROQ", model: "m", apiKey: "session-key-test" });
+  });
+
+  it("works with local Ollama through prepare and complete", async () => {
+    const spy = vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(json({ messages: [{ role: "system", content: "rules" }] }))
+      .mockResolvedValueOnce(json({ choices: [{ message: { content: "{\"summary\":\"ok\"}" } }] }))
+      .mockResolvedValueOnce(json({}));
+    await reviewPlan("[]", { ...DEFAULT_AI_SETTINGS, mode: "ollama-browser", ollamaModel: "llama3.2" });
+    expect(spy.mock.calls.map((c) => c[0])).toEqual([
+      "/api/v1/plans/review/prepare",
+      "http://localhost:11434/v1/chat/completions",
+      "/api/v1/plans/review/complete",
+    ]);
+    expect(requestBody(spy, 2)).toMatchObject({ answer: "{\"summary\":\"ok\"}", model: "llama3.2" });
   });
 });

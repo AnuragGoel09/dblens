@@ -47,7 +47,8 @@ database, started together with Docker Compose.
 | `analysis` | Rule-based findings (severity, confidence, evidence, suggested investigation, limitations) and per-node self time | **no** | 3 ✅ |
 | `recommendation` | Conservative index recommendations from simple AND conditions; SQL is text only, never executed | **no** | 3 ✅ |
 | `comparison` | Before/after metrics and structural diff | **no** | 6 |
-| `explain` | OpenAI-compatible provider layer (Groq, Gemini, OpenAI, Ollama), anonymizer, grounded context and prompt, number verifier. See docs/AI.md | **no** (JDK HTTP client) | 5 ✅ |
+| `explain` | OpenAI-compatible provider layer with tool calling (Groq, Gemini, OpenAI, Ollama), anonymizer, grounded context and prompt, number verifier; "ask the plan" agent with read-only plan tools; second-opinion review with a column check; leak check. See docs/AI.md | **no** (JDK HTTP client) | 5 ✅, 5b ✅ |
+| `eval` | AI evaluation scorecard over the real fixtures (command-line tool in the same jar) | **no** | 5b ✅ |
 | `report` | JSON/Markdown export, opt-in shared reports, retention job | yes | 7 |
 
 ### Plan model (implemented in PR 2)
@@ -154,6 +155,8 @@ Base path `/api/v1`. JSON in and out. Request bodies are limited to 2 MiB, JSON 
 | `POST /plans/compare` | Compare `before` and `after` plans | 200 `ComparisonResponse` | as above | 6 |
 | `POST /plans/explain` (+ `/prepare`, `/complete`) | AI explanation of a plan, node or finding; the server re-analyzes the plan sent | 200 `{summary, facts[], hypotheses[], nextSteps[], verification, provider, model}` | 400 `AI_CONFIGURATION`/`AI_AUTHENTICATION`/`INVALID_REQUEST`, 429 `AI_RATE_LIMITED`/`DEMO_LIMIT_REACHED`, 502 `AI_PROVIDER_ERROR`, 504 `AI_TIMEOUT` | 5 ✅ |
 | `GET /ai/status`, `POST /ai/models` | Demo availability and allowance; a provider's current models | 200 | 400 | 5 ✅ |
+| `POST /plans/ask` | "Ask the plan": a question answered by a model that looks things up in the plan; the browser sends earlier turns | 200 `{answer, answerVerified, nodeIds[], hypotheses[], followUps[], lookups[], verification, provider, model}` | as `/plans/explain` | 5b ✅ |
+| `POST /plans/review` (+ `/prepare`, `/complete`) | AI second opinion on the findings and index recommendations, with proposed indexes checked against the plan's columns | 200 `{summary, findings[], indexes[], missed[], verification, provider, model}` | as `/plans/explain` | 5b ✅ |
 | `POST /reports` | Share a report; body must contain `"consent": true` | 201 `{id, url, deleteToken, expiresAt}` | 400, 413 | 7 |
 | `GET /reports/{id}` | Fetch a shared report | 200 report | 404 | 7 |
 | `DELETE /reports/{id}` | Delete with `X-Delete-Token` header | 204 | 403, 404 | 7 |
@@ -197,8 +200,8 @@ Routes (React Router):
 
 | Route | Page | Contents |
 |---|---|---|
-| `/` | Landing | Hero, product preview, features, how it works, example analysis, GitHub and docs CTAs. States: free and open source, no sign-up, no database connection, works with pasted EXPLAIN JSON |
-| `/app/analyze` | Dashboard / Query Analyzer | Plan input, Analyze button, cards for execution time, total cost and rows, plan structure list, interactive graph with node details (PR 4), findings, recommendations (PR 3), AI panel (PR 5) |
+| `/` | Landing | Hero, product preview, features (comparison marked coming soon), "AI that shows its work" section, how it works, example input, GitHub and docs CTAs. States: free and open source, no sign-up, no database connection, works with pasted EXPLAIN JSON |
+| `/app/analyze` | Dashboard / Query Analyzer | Plan input, Analyze button, cards for execution time, total cost and rows, plan structure list, interactive graph with node details (PR 4), findings, recommendations (PR 3), AI section with Explain, Ask the plan and Second opinion tabs (PR 5, 5b) |
 | `/app/plans/:analysisId` | Execution Plan Details | Full-height graph and node inspector, findings and recommendations, loaded from browser history (PR 4) |
 | `/app/compare` | Plan Comparison | Two inputs, metric deltas, structural diff, Recharts charts (PR 6) |
 | `/app/history` | Analysis History | Last 20 analyses stored in this browser only (localStorage), with open, delete and clear all (PR 4) |
@@ -214,8 +217,9 @@ image is available.)
 
 ## 6. Deferred and out of scope
 
-AI explanations (PR 5) are optional and grounded in the deterministic findings; see docs/AI.md. The evaluation
-scorecard and a tool-calling "ask the plan" agent are planned as PR 5b. The full list
+AI explanations (PR 5), the "ask the plan" agent, the second opinion and the evaluation scorecard (PR 5b) are
+optional and grounded in the deterministic findings; see docs/AI.md. Still deferred: an AI narrative for plan
+comparison (PR 6), and an MCP server, CLI and GitHub Action (PR 8). The full list
 of what PR 3 deliberately leaves out, AI-related and otherwise, is in `docs/pr/PR-03-analyzer.md`.
 
 ## 7. Things deliberately smaller than the full spec

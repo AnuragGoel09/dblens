@@ -81,9 +81,16 @@ To run the backend against the Compose database, publish its port first by uncom
    runs any SQL.
 4. Explore the interactive graph: zoom, pan, collapse subtrees and click an operation for its full details.
    **Open full view** for large plans. Recent analyses are kept in **Plan History**, in this browser only.
-5. Optional: **Explain with AI** for the plan, an operation or a finding, using the free demo (if the server offers
-   it), your own Groq/Gemini/OpenAI key, or Ollama on your computer. Names are anonymized before sending by
-   default. See [docs/AI.md](docs/AI.md).
+5. Optional AI, using the free demo (if the server offers it), your own Groq/Gemini/OpenAI key, or Ollama on your
+   computer. Names are anonymized before sending by default, and every number in an answer is checked against the
+   plan. See [docs/AI.md](docs/AI.md).
+   - **Explain**: the plan, an operation, a finding or an index recommendation in plain language.
+   - **Ask the plan**: chat with the plan; the AI looks up operations, findings and recommendations before it
+     answers and shows what it looked at.
+   - **Second opinion**: an AI review of the findings and index recommendations, with any proposed index checked
+     against the columns the plan shows.
+   - `scripts/scorecard.sh` measures all of this on the real fixtures (valid JSON, numbers not in the plan,
+     leaks, latency).
 
 API example:
 
@@ -106,8 +113,8 @@ each decision.
 | 2 | PostgreSQL JSON plan parser with real fixtures, analyze endpoint | Done |
 | 3 | Deterministic analyzer and index recommendations | Done |
 | 4 | Interactive plan visualization (React Flow), local history | Done |
-| 5 | Optional grounded AI explanations (Groq, Gemini, OpenAI, Ollama; demo or own key) | In review |
-| 5b | AI evaluation scorecard, tool-calling "ask the plan" agent | Planned |
+| 5 | Optional grounded AI explanations (Groq, Gemini, OpenAI, Ollama; demo or own key) | Done |
+| 5b | "Ask the plan" tool-calling agent, AI second opinion with column check, evaluation scorecard | In review |
 | 6 | Before/after plan comparison | Planned |
 | 7 | Public release: docs, export, sharing, security review, deployment | Planned |
 | 8 | CLI, MCP server, agent integrations | After the core is stable |

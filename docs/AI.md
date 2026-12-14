@@ -1,7 +1,12 @@
-# AI explanations
+# AI features
 
 AI is optional in DBLens. Parsing, findings, index suggestions and the plan graph work without any AI
-provider. The AI layer explains plans in plain language and is held to the plan's own numbers.
+provider. The AI layer explains plans in plain language, answers questions about them and reviews DBLens's own
+findings, and it is held to the plan's own numbers throughout.
+
+The three tools sit in the **AI analysis** section of the analyzer and of Plan Details: **Explain**, **Ask the
+plan** and **Second opinion**. Each free-demo request (an explanation, one question, or one review) uses one
+unit of the visitor's daily allowance.
 
 ## What it does
 
@@ -20,6 +25,54 @@ Every answer is split into:
 | From your plan (facts) | Statements the model says the plan supports. Every number in them is checked against the plan. |
 | Possible causes (hypotheses) | Things the plan can't confirm: data distribution, table sizes, existing indexes, configuration. |
 | Things to try | Suggestions to test on a copy. DBLens never runs SQL from an answer. |
+
+## Ask the plan
+
+A chat about one plan. Instead of receiving everything up front, the model gets a compact overview (timings,
+findings and recommendations by title, and the operations that cost the most; every operation for plans of up
+to 25) and **looks things up** with read-only tools:
+
+| Tool | Returns |
+|---|---|
+| `get_node` | One operation in full: estimated and actual rows, loops, timings, buffers, conditions, sort and hash details, parent and children, findings on it |
+| `find_nodes` | Operations by node type and/or table |
+| `top_nodes` | Operations ranked by self time, row misestimate, shared blocks read or cost |
+| `get_finding` | One finding with explanation, evidence and limitations |
+| `get_index_recommendations` | The index recommendations with SQL, rationale, trade-offs and caveats |
+
+The tools only read DBLens's own analysis of the pasted plan, anonymized exactly like the rest of the context.
+They never touch a database or run SQL. Each answer lists the lookups the model made ("Looked at operation n3"),
+the operations it is about, hypotheses kept apart from the answer, and up to three follow-up questions.
+
+- **Checked like explanations**: every number is verified against everything the model was shown (the full plan
+  context plus each lookup's result), and unknown operation ids are reported.
+- **Stateless**: the browser sends the last few turns back with each question; the server keeps no conversation
+  and drops any turn that isn't a user question or an earlier answer, so a client can't inject instructions as
+  "system" or "tool" messages. Earlier turns are anonymized again before sending.
+- **Bounded**: at most 4 model calls per question (the last one must answer, without tools), at most 4 lookups
+  per call, and lookup results are capped. Groq's free tier allows about 8,000 tokens a minute and counts the
+  requested answer length, so steps are kept small, reasoning models are asked for low reasoning effort, and a
+  short "retry after" (up to 20 seconds) is waited out once.
+- **Rejected steps don't lose the answer**: if the provider rejects a step (a model without tool calling, or a
+  malformed tool call, which Groq reports as `tool_use_failed`), the agent answers from what it has looked up
+  so far, or from the full plan context in one call, and the answer says which.
+- **Local Ollama in the browser** can't be used here, because the lookups run on the server, which can't reach
+  your computer. Explain and Second opinion work with it; a self-hosted server can call Ollama itself.
+
+## Second opinion
+
+A model reviews DBLens's rule-based findings and index recommendations:
+
+- each finding: **agree / disagree / unsure**, a one-sentence reason, and a priority (what to look at first);
+- each index recommendation: **keep / change / skip**, with an alternative index for "change";
+- up to three **possibly missed** problems, shown as guesses with the operations they concern.
+
+DBLens checks the review before showing it. Numbers and operation ids are verified as usual, and entries for
+findings or recommendations that don't exist are dropped. **A proposed index is checked column by column**
+against the columns the plan actually shows for that table (read from its Filter, Index Cond, Hash Cond, Sort
+Key and similar). Each column is reported as shown on the table, shown on another table, or not in the plan.
+DBLens writes `CREATE INDEX CONCURRENTLY` SQL for the proposal only when every column is confirmed. The
+deterministic findings remain the source of truth; the review never changes them.
 
 ## How answers are grounded and checked
 
@@ -45,7 +98,11 @@ Every answer is split into:
 - **Free tiers may use prompts to improve the provider's models** (Gemini's free tier says so). Anonymization
   is why the demo is safe to offer.
 - **Local Ollama** keeps everything on your computer.
-- DBLens stores nothing: not plans, keys, prompts or answers. Keys and request bodies are never logged.
+- DBLens stores nothing: not plans, keys, prompts, conversations or answers. Keys and request bodies are never
+  logged.
+- **Tested on every fixture**: `LeakCheckTest` runs explanations, reviews and agent conversations (using every
+  tool) over all real PostgreSQL fixtures and fails if any real table, column, index, alias or literal value
+  appears in what would be sent. It also proves the check catches those names when anonymization is off.
 
 ## Ways to use it
 
@@ -113,8 +170,28 @@ All providers are reached through their OpenAI-compatible chat-completions API, 
 | `POST /api/v1/plans/explain` | `{plan, scope: {type: PLAN\|NODE\|FINDING\|RECOMMENDATION, nodeId?, findingIndex?, recommendationIndex?}, question?, anonymize?, provider?}`; without `provider`, uses the demo |
 | `POST /api/v1/plans/explain/prepare` | Messages for the browser to send to local Ollama |
 | `POST /api/v1/plans/explain/complete` | `{…same, answer, model}`: parse and verify a local model's answer |
+| `POST /api/v1/plans/ask` | `{plan, question, history?: [{role: user\|assistant, content}], anonymize?, provider?}` → `{answer, answerVerified, nodeIds, hypotheses, followUps, lookups, verification, …}` |
+| `POST /api/v1/plans/review` | `{plan, anonymize?, provider?}` → `{summary, findings[], indexes[] (with checked suggestion), missed[], verification, …}` |
+| `POST /api/v1/plans/review/prepare`, `/complete` | The review for browser-side local Ollama |
 | `POST /api/v1/ai/models` | Current model list for a provider and key |
 
 Errors: `400 AI_CONFIGURATION` / `AI_AUTHENTICATION` / `INVALID_REQUEST`, `429 AI_RATE_LIMITED` /
 `DEMO_LIMIT_REACHED`, `502 AI_PROVIDER_ERROR`, `504 AI_TIMEOUT`. Messages never include keys, prompts or the
 provider's response body.
+
+## Evaluation scorecard
+
+`dev.dblens.eval.Scorecard` runs the AI features over the real fixtures and writes a Markdown report
+(`docs/eval/scorecard.md`) with, per feature: how many answers were valid JSON, how many had every number in
+the plan, unknown operation ids, **leaks** (real names found in what was sent; must be zero), median latency and
+model calls. It runs outside Spring, against any OpenAI-compatible provider, and paces requests for free tiers.
+
+```bash
+scripts/scorecard.sh                         # uses the provider in .env (DBLENS_DEMO_LLM_*)
+scripts/scorecard.sh --limit 6 --tasks ask   # a subset
+scripts/scorecard.sh --dry-run               # no key: pipeline and anonymization check only
+```
+
+Set `DBLENS_EVAL_PROVIDER`, `DBLENS_EVAL_MODEL` and `DBLENS_EVAL_API_KEY` to score a different model. A full
+run over all 18 fixtures makes roughly 90 model calls, a large share of a free tier's daily tokens, so start
+with `--limit`. The scorecard exits with an error if anything leaked.

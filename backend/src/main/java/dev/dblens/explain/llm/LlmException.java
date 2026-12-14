@@ -24,18 +24,30 @@ public class LlmException extends RuntimeException {
     }
 
     private final Kind kind;
+    private final Integer retryAfterSeconds;
 
     public LlmException(Kind kind, String message) {
+        this(kind, message, (Integer) null);
+    }
+
+    public LlmException(Kind kind, String message, Integer retryAfterSeconds) {
         super(message);
         this.kind = kind;
+        this.retryAfterSeconds = retryAfterSeconds;
     }
 
     public LlmException(Kind kind, String message, Throwable cause) {
         super(message, cause);
         this.kind = kind;
+        this.retryAfterSeconds = null;
     }
 
     public Kind kind() {
         return kind;
+    }
+
+    /** For RATE_LIMITED: how long the provider asked to wait, if it said. */
+    public Integer retryAfterSeconds() {
+        return retryAfterSeconds;
     }
 }

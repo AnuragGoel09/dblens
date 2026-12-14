@@ -52,20 +52,31 @@ public final class OpenAiCompatibleProvider implements LlmProvider {
         if (request.model() == null || request.model().isBlank()) {
             throw new LlmException(Kind.CONFIGURATION, "Choose a model for " + name + ".");
         }
-        HttpResponse<String> response = send(chatBody(request, request.jsonResponse()));
-        // Some OpenAI-compatible servers reject response_format; retry once without it.
-        if (response.statusCode() == 400 && request.jsonResponse()) {
+        HttpResponse<String> response = send(chatBody(request, true));
+        // Some OpenAI-compatible servers reject response_format or reasoning_effort; retry once without them.
+        if (response.statusCode() == 400 && (request.jsonResponse() || request.reasoningEffort() != null)) {
             response = send(chatBody(request, false));
         }
-        check(response);
+        check(response, !request.tools().isEmpty());
         try {
             JsonNode root = mapper.readTree(response.body());
-            JsonNode content = root.path("choices").path(0).path("message").path("content");
-            if (!content.isTextual() || content.asText().isBlank()) {
+            JsonNode message = root.path("choices").path(0).path("message");
+            List<ToolCall> calls = new ArrayList<>();
+            for (JsonNode call : message.path("tool_calls")) {
+                JsonNode fn = call.path("function");
+                if (fn.path("name").isTextual()) {
+                    JsonNode args = fn.path("arguments");
+                    calls.add(new ToolCall(call.path("id").asText("call_" + calls.size()), fn.path("name").asText(),
+                            args.isTextual() ? args.asText() : args.isMissingNode() ? "{}" : args.toString()));
+                }
+            }
+            JsonNode content = message.path("content");
+            String text = content.isTextual() && !content.asText().isBlank() ? content.asText() : null;
+            if (text == null && calls.isEmpty()) {
                 throw new LlmException(Kind.BAD_RESPONSE, name + " returned an empty answer.");
             }
             String model = root.path("model").isTextual() ? root.path("model").asText() : request.model();
-            return new LlmResponse(content.asText(), model);
+            return new LlmResponse(text, model, calls);
         } catch (IOException e) {
             throw new LlmException(Kind.BAD_RESPONSE, name + " returned a response DBLens could not read.", e);
         }
@@ -76,7 +87,7 @@ public final class OpenAiCompatibleProvider implements LlmProvider {
         HttpRequest.Builder builder = HttpRequest.newBuilder(endpoint("models")).timeout(timeout).GET();
         authorize(builder);
         HttpResponse<String> response = execute(builder.build());
-        check(response);
+        check(response, false);
         try {
             List<String> ids = new ArrayList<>();
             for (JsonNode model : mapper.readTree(response.body()).path("data")) {
@@ -91,17 +102,46 @@ public final class OpenAiCompatibleProvider implements LlmProvider {
         }
     }
 
-    private String chatBody(LlmRequest request, boolean jsonMode) {
+    private String chatBody(LlmRequest request, boolean optionalParams) {
         ObjectNode body = mapper.createObjectNode();
         body.put("model", request.model());
         ArrayNode messages = body.putArray("messages");
         for (ChatMessage m : request.messages()) {
-            messages.addObject().put("role", m.role()).put("content", m.content());
+            ObjectNode msg = messages.addObject().put("role", m.role());
+            if (m.content() != null) {
+                msg.put("content", m.content());
+            } else if (!m.toolCalls().isEmpty()) {
+                msg.putNull("content"); // echo the assistant's tool-call turn as providers return it
+            } else {
+                msg.put("content", "");
+            }
+            if (!m.toolCalls().isEmpty()) {
+                ArrayNode calls = msg.putArray("tool_calls");
+                for (ToolCall c : m.toolCalls()) {
+                    ObjectNode call = calls.addObject().put("id", c.id()).put("type", "function");
+                    call.putObject("function").put("name", c.name()).put("arguments", c.arguments());
+                }
+            }
+            if (m.toolCallId() != null) {
+                msg.put("tool_call_id", m.toolCallId());
+            }
         }
         body.put("temperature", request.temperature());
         body.put("max_tokens", request.maxTokens());
-        if (jsonMode) {
+        if (!request.tools().isEmpty()) {
+            ArrayNode tools = body.putArray("tools");
+            for (ToolSpec t : request.tools()) {
+                ObjectNode fn = tools.addObject().put("type", "function").putObject("function");
+                fn.put("name", t.name()).put("description", t.description());
+                fn.set("parameters", t.parameters());
+            }
+            body.put("tool_choice", "auto");
+        }
+        if (optionalParams && request.jsonResponse()) {
             body.putObject("response_format").put("type", "json_object");
+        }
+        if (optionalParams && request.reasoningEffort() != null) {
+            body.put("reasoning_effort", request.reasoningEffort());
         }
         return body.toString();
     }
@@ -141,7 +181,7 @@ public final class OpenAiCompatibleProvider implements LlmProvider {
     }
 
     /** Maps HTTP errors to user-facing messages. The provider's body is not echoed (it may contain request data). */
-    private void check(HttpResponse<String> response) {
+    private void check(HttpResponse<String> response, boolean usedTools) {
         int status = response.statusCode();
         if (status >= 200 && status < 300) {
             return;
@@ -151,15 +191,50 @@ public final class OpenAiCompatibleProvider implements LlmProvider {
                     name + " rejected the API key (HTTP " + status + "). Check the key and that it can use this model.");
             case 404 -> throw new LlmException(Kind.CONFIGURATION,
                     name + " doesn't know this model or endpoint (HTTP 404). Pick a model from its current list.");
-            case 429 -> throw new LlmException(Kind.RATE_LIMITED, name + " rate limit reached"
-                    + response.headers().firstValue("retry-after").map(s -> "; try again in " + s + " seconds").orElse("")
-                    + ".");
+            case 413 -> throw new LlmException(Kind.RATE_LIMITED, name
+                    + " says the request is too large for its per-minute limit (HTTP 413). Try a smaller plan or another model.");
+            case 429 -> {
+                Integer wait = response.headers().firstValue("retry-after").map(OpenAiCompatibleProvider::seconds).orElse(null);
+                throw new LlmException(Kind.RATE_LIMITED, name + " rate limit reached"
+                        + (wait != null ? "; try again in " + wait + " seconds" : "") + ".", wait);
+            }
             default -> {
                 if (status >= 500) {
                     throw new LlmException(Kind.UNAVAILABLE, name + " had a server error (HTTP " + status + "). Try again shortly.");
                 }
-                throw new LlmException(Kind.BAD_RESPONSE, name + " refused the request (HTTP " + status + ").");
+                String code = errorCode(response.body());
+                throw new LlmException(Kind.BAD_RESPONSE, name + " refused the request (HTTP " + status
+                        + (code != null ? ", " + code : "") + ")"
+                        + (usedTools && status == 400 && code == null ? ". The model may not support tool calling." : "."));
             }
+        }
+    }
+
+    /**
+     * The provider's machine-readable error code (e.g. "tool_use_failed"), if it gave one. Only a short
+     * identifier is kept; the message and any echoed generation are never surfaced, as they can contain
+     * prompt data.
+     */
+    private String errorCode(String body) {
+        try {
+            JsonNode error = mapper.readTree(body == null ? "" : body).path("error");
+            for (String field : List.of("code", "type")) {
+                String v = error.path(field).asText("");
+                if (v.matches("[a-z_]{3,40}")) {
+                    return v;
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            // not JSON: no code
+        }
+        return null;
+    }
+
+    private static Integer seconds(String header) {
+        try {
+            return (int) Math.ceil(Double.parseDouble(header.strip()));
+        } catch (NumberFormatException e) {
+            return null; // an HTTP date; not worth parsing
         }
     }
 

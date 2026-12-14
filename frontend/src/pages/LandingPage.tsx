@@ -7,11 +7,18 @@ import {
   Clipboard,
   GitCompare,
   Github,
+  CheckCircle2,
+  EyeOff,
+  KeyRound,
   Lightbulb,
   Lock,
+  MessagesSquare,
   Network,
+  Scale,
   ScanSearch,
   ShieldCheck,
+  Sparkles,
+  TerminalSquare,
 } from "lucide-react";
 import Logo from "../components/Logo";
 import { GITHUB_URL } from "../config";
@@ -30,7 +37,7 @@ const FEATURES = [
   {
     icon: Lightbulb,
     title: "Evidence-based findings",
-    body: "Rule-based checks for row misestimates, costly nested loops, disk sorts and heavy buffer reads, each with the plan evidence behind it.",
+    body: "Deterministic checks for row misestimates, wasteful filters, repeated loops, disk spills and heavy reads, each with the plan evidence behind it.",
   },
   {
     icon: BarChart3,
@@ -38,15 +45,41 @@ const FEATURES = [
     body: "Conservative CREATE INDEX suggestions with write-overhead and storage trade-offs. DBLens never runs them for you.",
   },
   {
-    icon: GitCompare,
-    title: "Before / after comparison",
-    body: "Compare two plans to see real improvements and regressions in time, buffers and plan structure.",
+    icon: Lock,
+    title: "Private by design",
+    body: "No accounts and no database connection. Your plan history stays in your browser, and nothing is stored on the server.",
   },
   {
-    icon: Bot,
-    title: "Optional AI explanations",
-    body: "Bring your own OpenAI-compatible, Gemini or local Ollama model. Core analysis works without any API key.",
+    icon: GitCompare,
+    title: "Before / after comparison",
+    body: "Compare two plans to see improvements and regressions in time, buffers and plan structure.",
+    soon: true,
   },
+];
+
+const AI_FEATURES = [
+  {
+    icon: Sparkles,
+    title: "Explain",
+    body: "A plain-language walkthrough of the whole plan, one operation, a finding or an index recommendation, grounded in the plan's own numbers.",
+  },
+  {
+    icon: MessagesSquare,
+    title: "Ask the plan",
+    body: "Chat with your plan. The AI looks up operations, findings and recommendations before it answers, and shows you what it looked at.",
+  },
+  {
+    icon: Scale,
+    title: "Second opinion",
+    body: "An AI review of DBLens's own findings: what to fix first, what it disagrees with, and what the rules may have missed.",
+  },
+];
+
+const AI_SAFEGUARDS = [
+  { icon: CheckCircle2, text: "Every number in an answer is checked against your plan. Anything that isn't there is flagged." },
+  { icon: EyeOff, text: "Table, column and index names and literal values are anonymized before anything is sent." },
+  { icon: Scale, text: "Facts from your plan are kept apart from guesses, and AI-proposed indexes are checked against the columns your plan shows." },
+  { icon: KeyRound, text: "Try the free demo, bring your own Groq, Gemini or OpenAI key, or run Ollama on your own computer." },
 ];
 
 const STEPS = [
@@ -58,6 +91,10 @@ const STEPS = [
   {
     title: "Read the analysis",
     body: "See the plan graph, the slowest operations, evidence-backed findings and what to try next.",
+  },
+  {
+    title: "Ask the AI (optional)",
+    body: "Get an explanation, ask follow-up questions or a second opinion. The core analysis never needs it.",
   },
 ];
 
@@ -114,7 +151,7 @@ export default function LandingPage() {
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-base text-slate-400 sm:text-lg">
             DBLens turns PostgreSQL execution plans into an interactive graph, evidence-backed findings and
-            practical index recommendations, so you can fix slow queries with confidence.
+            practical index recommendations, with an optional AI assistant that checks its answers against your plan.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Link to="/app/analyze" className="btn-primary px-5 py-2.5">
@@ -167,13 +204,50 @@ export default function LandingPage() {
             Everything you need to read a query plan
           </h2>
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map(({ icon: Icon, title, body }) => (
+            {FEATURES.map(({ icon: Icon, title, body, soon }) => (
               <article key={title} className="card p-5">
                 <Icon className="h-5 w-5 text-accent-purple" aria-hidden="true" />
-                <h3 className="mt-3 font-medium text-white">{title}</h3>
+                <h3 className="mt-3 flex items-center gap-2 font-medium text-white">
+                  {title}
+                  {soon && <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-normal uppercase tracking-wide text-slate-400">Coming soon</span>}
+                </h3>
                 <p className="mt-1.5 text-sm text-slate-400">{body}</p>
               </article>
             ))}
+          </div>
+        </section>
+
+        {/* AI that shows its work */}
+        <section aria-labelledby="ai-heading" className="mx-auto max-w-6xl px-6 pb-20">
+          <div className="card bg-gradient-to-br from-accent-purple/10 to-transparent p-6 sm:p-10">
+            <p className="inline-flex items-center gap-2 rounded-full border border-accent-purple/30 bg-accent-purple/10 px-3 py-1 text-xs text-violet-200">
+              <Bot className="h-3.5 w-3.5" aria-hidden="true" /> Optional AI assistant
+            </p>
+            <h2 id="ai-heading" className="mt-4 text-2xl font-semibold text-white sm:text-3xl">AI that shows its work</h2>
+            <p className="mt-2 max-w-2xl text-sm text-slate-400">
+              The AI builds on DBLens's deterministic analysis instead of replacing it, and nothing it says is taken on trust.
+            </p>
+            <div className="mt-8 grid gap-4 md:grid-cols-3">
+              {AI_FEATURES.map(({ icon: Icon, title, body }) => (
+                <article key={title} className="rounded-xl border border-white/8 bg-navy-950/60 p-5">
+                  <Icon className="h-5 w-5 text-accent-purple" aria-hidden="true" />
+                  <h3 className="mt-3 font-medium text-white">{title}</h3>
+                  <p className="mt-1.5 text-sm text-slate-400">{body}</p>
+                </article>
+              ))}
+            </div>
+            <ul className="mt-8 grid gap-3 sm:grid-cols-2">
+              {AI_SAFEGUARDS.map(({ icon: Icon, text }) => (
+                <li key={text} className="flex gap-3 text-sm text-slate-300">
+                  <Icon className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+                  {text}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-6 flex items-center gap-2 text-xs text-slate-500">
+              <TerminalSquare className="h-3.5 w-3.5" aria-hidden="true" />
+              The AI can only read DBLens's analysis of the plan you pasted. It never connects to a database or runs SQL.
+            </p>
           </div>
         </section>
 
@@ -208,7 +282,8 @@ export default function LandingPage() {
           <div className="card flex flex-col items-center gap-4 bg-gradient-to-br from-accent-purple/15 to-accent-blue/10 p-10 text-center">
             <h2 className="text-2xl font-semibold text-white">Open source, built in the open</h2>
             <p className="max-w-xl text-sm text-slate-400">
-              Star the repository, file issues and contribute rules for new performance patterns.
+              Star the repository, file issues and contribute rules for new performance patterns. The AI evaluation
+              scorecard is in the repository too.
             </p>
             <div className="flex flex-wrap justify-center gap-3">
               <a href={GITHUB_URL} className="btn-primary" target="_blank" rel="noreferrer">

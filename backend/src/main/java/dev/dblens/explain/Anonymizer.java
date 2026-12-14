@@ -164,6 +164,51 @@ public final class Anonymizer {
         return replaceKnownLiterals(out);
     }
 
+    /** Original names of one kind learned from the plan (e.g. every column seen in its conditions). */
+    private Set<String> names(Kind kind) {
+        Set<String> out = new java.util.TreeSet<>();
+        String prefix = kind.name() + ":";
+        tokens.keySet().stream().filter(k -> k.startsWith(prefix)).forEach(k -> out.add(k.substring(prefix.length())));
+        return out;
+    }
+
+    /** Every column name seen in the plan's printed conditions and keys. */
+    public Set<String> columnNames() {
+        return names(Kind.COLUMN);
+    }
+
+    /** Every index name in the plan. */
+    public Set<String> indexNames() {
+        return names(Kind.INDEX);
+    }
+
+    /** Every schema name in the plan. */
+    public Set<String> schemaNames() {
+        return names(Kind.SCHEMA);
+    }
+
+    /** Every alias and CTE name in the plan. */
+    public Set<String> aliasNames() {
+        Set<String> out = new java.util.TreeSet<>(names(Kind.ALIAS));
+        out.addAll(names(Kind.CTE));
+        return out;
+    }
+
+    /** Every string literal seen in the plan's conditions. */
+    public Set<String> literalValues() {
+        return names(Kind.VALUE);
+    }
+
+    /** Every table name in the plan. */
+    public Set<String> tableNames() {
+        return names(Kind.TABLE);
+    }
+
+    /** The real name behind a placeholder (any case), or null if it isn't one of this plan's placeholders. */
+    public String original(String token) {
+        return token == null ? null : originals.get(token.strip().toLowerCase(Locale.ROOT));
+    }
+
     /** Puts the real names back into a model's answer. Unknown placeholders are left as they are. */
     public String restore(String text) {
         if (!enabled || text == null) {

@@ -72,19 +72,7 @@ export async function explain(input: ExplainInput, settings: AiSettings = loadAi
 
   if (settings.mode === "ollama-browser") return explainWithLocalOllama(input, settings);
 
-  if (settings.mode === "own") {
-    return post<Explanation>("/plans/explain", {
-      ...base,
-      anonymize: settings.anonymize,
-      provider: {
-        preset: settings.preset,
-        model: settings.model,
-        apiKey: getApiKey() || undefined,
-        baseUrl: settings.baseUrl || undefined,
-      },
-    });
-  }
-  return post<Explanation>("/plans/explain", { ...base, anonymize: true });
+  return post<Explanation>("/plans/explain", { ...base, ...providerFields(settings) });
 }
 
 /**
@@ -94,15 +82,19 @@ export async function explain(input: ExplainInput, settings: AiSettings = loadAi
 async function explainWithLocalOllama(input: ExplainInput, settings: AiSettings): Promise<Explanation> {
   const base = { plan: input.planInput, scope: input.scope, question: input.question || undefined, anonymize: settings.anonymize };
   const prepared = await post<{ messages: ChatMessage[] }>("/plans/explain/prepare", base);
+  const answer = await completeWithLocalOllama(prepared.messages, settings);
+  return post<Explanation>("/plans/explain/complete", { ...base, answer, model: settings.ollamaModel });
+}
 
-  let answer: string;
+/** Sends prepared messages to the user's own Ollama, straight from the browser. */
+async function completeWithLocalOllama(messages: ChatMessage[], settings: AiSettings): Promise<string> {
   try {
     const response = await fetch(`${settings.ollamaUrl.replace(/\/+$/, "")}/v1/chat/completions`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         model: settings.ollamaModel,
-        messages: prepared.messages,
+        messages,
         temperature: 0.2,
         response_format: { type: "json_object" },
         stream: false,
@@ -110,7 +102,7 @@ async function explainWithLocalOllama(input: ExplainInput, settings: AiSettings)
     });
     if (!response.ok) throw new Error(`Ollama answered HTTP ${response.status}`);
     const json = (await response.json()) as { choices?: { message?: { content?: string } }[] };
-    answer = json.choices?.[0]?.message?.content ?? "";
+    return json.choices?.[0]?.message?.content ?? "";
   } catch {
     throw new ApiError({
       status: 0,
@@ -119,7 +111,112 @@ async function explainWithLocalOllama(input: ExplainInput, settings: AiSettings)
       detail: `Check that Ollama is running at ${settings.ollamaUrl}, that the model "${settings.ollamaModel}" is pulled, and that Ollama allows this site (set OLLAMA_ORIGINS to include ${window.location.origin}).`,
     });
   }
-  return post<Explanation>("/plans/explain/complete", { ...base, answer, model: settings.ollamaModel });
+}
+
+/** The provider part of a request in "own key" mode; omitted for the free demo (which always anonymizes). */
+function providerFields(settings: AiSettings) {
+  if (settings.mode !== "own") return { anonymize: true };
+  return {
+    anonymize: settings.anonymize,
+    provider: {
+      preset: settings.preset,
+      model: settings.model,
+      apiKey: getApiKey() || undefined,
+      baseUrl: settings.baseUrl || undefined,
+    },
+  };
+}
+
+// ---- Ask the plan ----
+
+export interface ChatTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
+/** The agent's checked answer. Lookups list what it looked at in the plan, with real names. */
+export interface AgentAnswer {
+  answer: string;
+  answerVerified: boolean;
+  nodeIds: string[];
+  hypotheses: Statement[];
+  followUps: string[];
+  lookups: string[];
+  structured: boolean;
+  anonymized: boolean;
+  verification: Explanation["verification"];
+  provider: string;
+  model?: string;
+}
+
+export interface AskInput {
+  planInput: string;
+  question: string;
+  /** Earlier turns, oldest first. The server keeps no conversation. */
+  history: ChatTurn[];
+}
+
+/**
+ * Asks a question the model answers by looking things up in the plan. Needs a model the server can call
+ * (the demo, your own key, or Ollama the server can reach), because the lookups run on the server.
+ */
+export async function askPlan(input: AskInput, settings: AiSettings = loadAiSettings()): Promise<AgentAnswer> {
+  if (settings.mode === "ollama-browser") {
+    throw new ApiError({
+      status: 0,
+      code: "ASK_NEEDS_SERVER_MODEL",
+      title: "Ask the plan isn't available with Ollama in your browser",
+      detail: "Its lookups run on the server, which can't reach your computer. Use the free demo or your own key in Settings, or use Explain and Second opinion, which work with local Ollama.",
+    });
+  }
+  return post<AgentAnswer>("/plans/ask", {
+    plan: input.planInput,
+    question: input.question,
+    history: input.history,
+    ...providerFields(settings),
+  });
+}
+
+// ---- Second opinion ----
+
+export type ColumnStatus = "ON_TABLE" | "OTHER_TABLE" | "NOT_IN_PLAN";
+
+export interface CheckedColumn {
+  name: string;
+  status: ColumnStatus;
+}
+
+export interface IndexSuggestion {
+  table: string;
+  tableKnown: boolean;
+  columns: CheckedColumn[];
+  include: CheckedColumn[];
+  /** Built by DBLens only when every name is confirmed by the plan. Never executed. */
+  sql?: string;
+  checked: boolean;
+}
+
+export interface Review {
+  summary: string;
+  findings: { index: number; verdict: "agree" | "disagree" | "unsure"; priority?: number; reason: string; verified: boolean; unverifiedNumbers: string[] }[];
+  indexes: { index: number; verdict: "keep" | "change" | "skip"; reason: string; verified: boolean; unverifiedNumbers: string[]; suggestion?: IndexSuggestion }[];
+  missed: Statement[];
+  structured: boolean;
+  anonymized: boolean;
+  verification: Explanation["verification"];
+  provider: string;
+  model?: string;
+}
+
+/** An AI second opinion on the rule-based findings and index recommendations, checked against the plan. */
+export async function reviewPlan(planInput: string, settings: AiSettings = loadAiSettings()): Promise<Review> {
+  if (settings.mode === "ollama-browser") {
+    const base = { plan: planInput, anonymize: settings.anonymize };
+    const prepared = await post<{ messages: ChatMessage[] }>("/plans/review/prepare", base);
+    const answer = await completeWithLocalOllama(prepared.messages, settings);
+    return post<Review>("/plans/review/complete", { ...base, answer, model: settings.ollamaModel });
+  }
+  return post<Review>("/plans/review", { plan: planInput, ...providerFields(settings) });
 }
 
 /** Lists the models a provider offers, using the key in this session. */

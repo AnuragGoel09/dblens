@@ -185,4 +185,81 @@ class OpenAiCompatibleProviderTest {
         new OpenAiCompatibleProvider("Ollama", base, "  ", HttpClient.newHttpClient(), Duration.ofSeconds(2)).complete(request(false));
         assertEquals(null, authHeader.get());
     }
+
+    // ---- tool calling (PR 5b) ----
+
+    @Test
+    void sendsToolsAndToolMessagesAndReadsToolCalls() throws IOException {
+        OpenAiCompatibleProvider provider = start(body -> new Reply(200, "{\"model\":\"m\",\"choices\":[{\"message\":{"
+                + "\"role\":\"assistant\",\"content\":null,\"tool_calls\":[{\"id\":\"call_7\",\"type\":\"function\","
+                + "\"function\":{\"name\":\"get_node\",\"arguments\":\"{\\\"nodeId\\\":\\\"n1\\\"}\"}}]}}]}"));
+        ToolSpec spec = new ToolSpec("get_node", "details", mapper.createObjectNode().put("type", "object"));
+        List<ChatMessage> messages = List.of(ChatMessage.system("sys"), ChatMessage.user("q"),
+                ChatMessage.assistantCalls(null, List.of(new ToolCall("call_1", "top_nodes", "{\"by\":\"cost\"}"))),
+                ChatMessage.toolResult("call_1", "{\"nodes\":[]}"));
+
+        LlmResponse response = provider.complete(new LlmRequest("model-a", messages, 0.2, 500, false, List.of(spec), "low"));
+
+        assertEquals(null, response.text());
+        assertEquals(List.of(new ToolCall("call_7", "get_node", "{\"nodeId\":\"n1\"}")), response.toolCalls());
+        JsonNode sent = requests.get(0);
+        assertEquals("get_node", sent.path("tools").path(0).path("function").path("name").asText());
+        assertEquals("auto", sent.path("tool_choice").asText());
+        assertEquals("low", sent.path("reasoning_effort").asText());
+        JsonNode assistant = sent.path("messages").path(2);
+        assertTrue(assistant.path("content").isNull(), "content: null alongside tool calls, as providers return it");
+        assertEquals("top_nodes", assistant.path("tool_calls").path(0).path("function").path("name").asText());
+        assertEquals("{\"by\":\"cost\"}", assistant.path("tool_calls").path(0).path("function").path("arguments").asText());
+        JsonNode tool = sent.path("messages").path(3);
+        assertEquals("tool", tool.path("role").asText());
+        assertEquals("call_1", tool.path("tool_call_id").asText());
+    }
+
+    @Test
+    void retriesWithoutReasoningEffortWhenRejected() throws IOException {
+        OpenAiCompatibleProvider provider = start(body -> body.has("reasoning_effort")
+                ? new Reply(400, "{}") : new Reply(200, ok("fine")));
+        LlmRequest req = new LlmRequest("model-a", List.of(ChatMessage.user("q")), 0.2, 500, false, List.of(), "low");
+        assertEquals("fine", provider.complete(req).text());
+        assertEquals(2, requests.size());
+        assertFalse(requests.get(1).has("reasoning_effort"));
+    }
+
+    @Test
+    void rateLimitCarriesRetryAfterSeconds() throws IOException {
+        OpenAiCompatibleProvider provider = start(body -> new Reply(429, "{}", "7.2"));
+        LlmException e = assertThrows(LlmException.class, () -> provider.complete(request(false)));
+        assertEquals(LlmException.Kind.RATE_LIMITED, e.kind());
+        assertEquals(8, e.retryAfterSeconds());
+    }
+
+    @Test
+    void requestTooLargeForPerMinuteLimitIsReportedAsRateLimit() throws IOException {
+        OpenAiCompatibleProvider provider = start(body -> new Reply(413, "{\"error\":{\"message\":\"secret prompt text\"}}"));
+        LlmException e = assertThrows(LlmException.class, () -> provider.complete(request(false)));
+        assertEquals(LlmException.Kind.RATE_LIMITED, e.kind());
+        assertFalse(e.getMessage().contains("secret prompt text"));
+    }
+
+    @Test
+    void toolRejectionSaysTheModelMayNotSupportTools() throws IOException {
+        OpenAiCompatibleProvider provider = start(body -> new Reply(400, "{}"));
+        ToolSpec spec = new ToolSpec("get_node", "details", mapper.createObjectNode().put("type", "object"));
+        LlmException e = assertThrows(LlmException.class, () -> provider.complete(
+                new LlmRequest("model-a", List.of(ChatMessage.user("q")), 0.2, 500, false, List.of(spec), null)));
+        assertEquals(LlmException.Kind.BAD_RESPONSE, e.kind());
+        assertTrue(e.getMessage().contains("tool calling"));
+    }
+
+    @Test
+    void includesTheProvidersErrorCodeButNeverItsMessage() throws IOException {
+        OpenAiCompatibleProvider provider = start(body -> new Reply(400, "{\"error\":{\"message\":\"secret prompt text\","
+                + "\"type\":\"invalid_request_error\",\"code\":\"tool_use_failed\",\"failed_generation\":\"more secrets\"}}"));
+        ToolSpec spec = new ToolSpec("get_node", "details", mapper.createObjectNode().put("type", "object"));
+        LlmException e = assertThrows(LlmException.class, () -> provider.complete(
+                new LlmRequest("model-a", List.of(ChatMessage.user("q")), 0.2, 500, false, List.of(spec), null)));
+        assertTrue(e.getMessage().contains("HTTP 400, tool_use_failed"), e.getMessage());
+        assertFalse(e.getMessage().contains("secret"));
+        assertFalse(e.getMessage().contains("may not support"), "the code already says what went wrong");
+    }
 }
