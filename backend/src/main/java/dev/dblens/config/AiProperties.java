@@ -21,7 +21,7 @@ public record AiProperties(Duration requestTimeout, boolean allowCustomEndpoints
 
     public AiProperties {
         requestTimeout = requestTimeout == null ? Duration.ofSeconds(60) : requestTimeout;
-        demo = demo == null ? new Demo(null, null, null, null, 5, 300, false) : demo;
+        demo = demo == null ? new Demo(null, null, null, null, 5, 300, false, null) : demo;
     }
 
     /**
@@ -29,6 +29,9 @@ public record AiProperties(Duration requestTimeout, boolean allowCustomEndpoints
      * @param model             model id; check the provider's current list, ids change
      * @param apiKey            from the DBLENS_DEMO_LLM_KEY environment variable; never logged
      * @param trustForwardedFor use X-Forwarded-For for per-visitor limits (only behind a trusted proxy)
+     * @param clientIpHeader    a header set by the hosting platform's edge with the visitor's address, which
+     *                          clients cannot forge (e.g. True-Client-IP behind Cloudflare, as on Render);
+     *                          takes precedence over X-Forwarded-For
      */
     public record Demo(
             String provider,
@@ -37,7 +40,8 @@ public record AiProperties(Duration requestTimeout, boolean allowCustomEndpoints
             String apiKey,
             @Min(1) @Max(1000) int perClientDaily,
             @Min(1) @Max(1_000_000) int globalDaily,
-            boolean trustForwardedFor) {
+            boolean trustForwardedFor,
+            String clientIpHeader) {
 
         /** The demo is offered only when a provider, model and key are all configured. */
         public boolean configured() {

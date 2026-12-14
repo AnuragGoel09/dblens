@@ -21,7 +21,11 @@ export class ApiError extends Error {
   }
 }
 
-const API_BASE = "/api/v1";
+/**
+ * Where the API lives. Empty (same origin, e.g. behind nginx or the Vite dev proxy) unless the build sets
+ * VITE_API_BASE_URL, as on hosts that serve the frontend and backend from different addresses.
+ */
+export const API_BASE = `${(import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/+$/, "")}/api/v1`;
 
 /**
  * Fetches JSON from the DBLens API. Non-2xx responses become {@link ApiError}; a body that is not

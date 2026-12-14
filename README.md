@@ -105,6 +105,12 @@ curl -s localhost:8080/api/v1/plans/analyze -H 'Content-Type: application/json' 
   -d @<(jq -n --rawfile p fixtures/postgres/hash-join.json '{plan: $p}') | jq '.metrics'
 ```
 
+## Deploying
+
+DBLens deploys for free on Render with the included Blueprint (`render.yaml`): a static frontend and a
+Docker backend without a database, kept awake by a scheduled ping so there are no cold starts. Step by
+step: [docs/DEPLOY.md](docs/DEPLOY.md).
+
 ## Architecture
 
 A modular monolith: Spring Boot (Java 21) + React (TypeScript, Vite, Tailwind) + PostgreSQL.
@@ -121,8 +127,8 @@ each decision.
 | 4 | Interactive plan visualization (React Flow), local history | Done |
 | 5 | Optional grounded AI explanations (Groq, Gemini, OpenAI, Ollama; demo or own key) | Done |
 | 5b | "Ask the plan" tool-calling agent, AI second opinion with column check, evaluation scorecard | Done |
-| 6 | Before/after plan comparison with an AI summary of the change | In review |
-| 7 | Public release: docs, export, sharing, security review, deployment | Planned |
+| 6 | Before/after plan comparison with an AI summary of the change | Done |
+| 7 | Public release: free deployment on Render (keep-alive ping), then export, sharing, security review | In progress |
 | 8 | CLI, MCP server, agent integrations | After the core is stable |
 
 ## License

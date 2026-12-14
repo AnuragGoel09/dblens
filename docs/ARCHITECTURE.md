@@ -51,6 +51,9 @@ database, started together with Docker Compose.
 | `eval` | AI evaluation scorecard over the real fixtures (command-line tool in the same jar) | **no** | 5b ✅ |
 | `report` | JSON/Markdown export, opt-in shared reports, retention job | yes | 7 |
 
+**Deployment (PR 7):** free on Render (`render.yaml`): static frontend plus a Docker backend in profile
+`nodb` (no database, since nothing is stored), kept awake by a scheduled ping. See docs/DEPLOY.md.
+
 ### Plan model (implemented in PR 2)
 
 ```java

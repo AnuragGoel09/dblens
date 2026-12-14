@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { ApiError, apiFetch } from "./client";
 
-export type Status = "UP" | "DOWN";
+/** DISABLED: the server runs without a database, which nothing in DBLens needs today. */
+export type Status = "UP" | "DOWN" | "DISABLED";
 
 export interface HealthReport {
   status: Status;

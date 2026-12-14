@@ -46,6 +46,8 @@ dblens:
       per-client-daily: ${DBLENS_DEMO_PER_CLIENT_DAILY:5}
       global-daily: ${DBLENS_DEMO_GLOBAL_DAILY:300}
       trust-forwarded-for: ${DBLENS_DEMO_TRUST_FORWARDED_FOR:false}
+      # Header with the visitor's address set by the platform's edge (Render: True-Client-IP).
+      client-ip-header: ${DBLENS_DEMO_CLIENT_IP_HEADER:}
 
 logging:
   level:

@@ -1,0 +1,35 @@
+# Keeps the free Render backend awake so visitors never hit a cold start: Render spins a free web service
+# down after 15 minutes without traffic, so this pings the health endpoint every 10 minutes.
+#
+# Set the repository variable KEEPALIVE_URL (Settings → Secrets and variables → Actions → Variables) if
+# your backend URL differs from the default. GitHub may delay scheduled runs at busy times; a second free
+# pinger (cron-job.org or UptimeRobot, see docs/DEPLOY.md) covers those gaps.
+name: Keep demo awake
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    # Only the main repository pings its own deployment; forks don't.
+    if: github.repository == 'AnuragGoel09/dblens'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping the backend
+        env:
+          URL: ${{ vars.KEEPALIVE_URL || 'https://dblens-api.onrender.com/api/v1/health' }}
+        run: |
+          # A sleeping service takes about a minute to wake, so allow time and retry.
+          for attempt in 1 2 3; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 90 "$URL" || true)
+            echo "Attempt $attempt: HTTP $code"
+            if [ "$code" = "200" ]; then exit 0; fi
+            sleep 15
+          done
+          echo "::warning::The backend did not answer 200 after 3 attempts"
+          exit 1

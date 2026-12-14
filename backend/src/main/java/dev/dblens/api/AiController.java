@@ -320,13 +320,8 @@ public class AiController {
     }
 
     private String clientId(HttpServletRequest http) {
-        if (properties.demo().trustForwardedFor()) {
-            String forwarded = http.getHeader("X-Forwarded-For");
-            if (forwarded != null && !forwarded.isBlank()) {
-                return forwarded.split(",")[0].strip();
-            }
-        }
-        return http.getRemoteAddr();
+        AiProperties.Demo demo = properties.demo();
+        return ClientIds.resolve(http.getRemoteAddr(), http::getHeader, demo.clientIpHeader(), demo.trustForwardedFor());
     }
 
     /** The free demo's daily allowance is used up. */

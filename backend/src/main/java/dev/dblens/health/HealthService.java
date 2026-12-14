@@ -8,7 +8,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 /**
- * Reports whether the service and its database are usable.
+ * Reports whether the service and its database are usable. When the app runs without a database
+ * (profile "nodb"), the database is reported as DISABLED and the service as UP.
  */
 @Service
 public class HealthService {
@@ -18,15 +19,15 @@ public class HealthService {
     private final JdbcTemplate jdbcTemplate;
     private final String version;
 
-    public HealthService(JdbcTemplate jdbcTemplate, ObjectProvider<BuildProperties> buildProperties) {
-        this.jdbcTemplate = jdbcTemplate;
+    public HealthService(ObjectProvider<JdbcTemplate> jdbcTemplate, ObjectProvider<BuildProperties> buildProperties) {
+        this.jdbcTemplate = jdbcTemplate.getIfAvailable();
         BuildProperties props = buildProperties.getIfAvailable();
         this.version = props != null ? props.getVersion() : "dev";
     }
 
     public HealthReport check() {
-        ComponentStatus database = checkDatabase();
-        Status overall = database.status() == Status.UP ? Status.UP : Status.DOWN;
+        ComponentStatus database = jdbcTemplate == null ? new ComponentStatus(Status.DISABLED) : checkDatabase();
+        Status overall = database.status() == Status.DOWN ? Status.DOWN : Status.UP;
         return new HealthReport(overall, version, database);
     }
 
@@ -41,7 +42,8 @@ public class HealthService {
         }
     }
 
-    public enum Status { UP, DOWN }
+    /** DISABLED: the app runs without a database (nothing it does today needs one). */
+    public enum Status { UP, DOWN, DISABLED }
 
     public record ComponentStatus(Status status) {
         static ComponentStatus up() {

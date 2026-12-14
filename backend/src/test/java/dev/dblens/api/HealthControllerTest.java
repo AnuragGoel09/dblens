@@ -57,6 +57,17 @@ class HealthControllerTest {
     }
 
     @Test
+    void returns200WhenRunningWithoutADatabase() throws Exception {
+        when(healthService.check()).thenReturn(
+                new HealthReport(Status.UP, "0.1.0", new ComponentStatus(Status.DISABLED)));
+
+        mvc.perform(get("/api/v1/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.database.status").value("DISABLED"));
+    }
+
+    @Test
     void unsupportedMethodReturnsProblemDetailWithoutStackTrace() throws Exception {
         mvc.perform(post("/api/v1/health"))
                 .andExpect(status().isMethodNotAllowed())

@@ -1,0 +1,19 @@
+# Profile "nodb": run without a database (SPRING_PROFILES_ACTIVE=nodb), e.g. on a free host.
+# DBLens is stateless today (plans, analyses and history are never stored on the server), so nothing is
+# lost; the database is reserved for features such as opt-in shared reports.
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceTransactionManagerAutoConfiguration
+      - org.springframework.boot.autoconfigure.jdbc.JdbcTemplateAutoConfiguration
+      - org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration
+  flyway:
+    enabled: false
+
+# Small instances (e.g. 512 MB): fewer request threads keep memory predictable.
+server:
+  tomcat:
+    threads:
+      max: ${DBLENS_MAX_THREADS:20}
+    accept-count: 50
