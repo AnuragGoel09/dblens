@@ -5,7 +5,7 @@ import AiWorkbench from "../components/AiWorkbench";
 import PlanExplorer from "../components/PlanExplorer";
 import FindingsPanel from "../components/FindingsPanel";
 import RecommendationsPanel from "../components/RecommendationsPanel";
-import { getAnalysis } from "../lib/history";
+import { displayName, getAnalysis } from "../lib/history";
 import { allNodes, describeNode } from "../lib/plan";
 import { formatMs, formatNumber } from "../lib/format";
 
@@ -40,7 +40,7 @@ export default function PlanDetailsPage() {
   return (
     <>
       <PageHeader
-        title={entry.title}
+        title={displayName(entry)}
         description={summary}
         actions={
           <Link to="/app/history" className="btn-secondary">

@@ -46,7 +46,7 @@ database, started together with Docker Compose.
 | `plan.model` | Immutable plan model. Every metric is a value or `null` (absent); estimates, actuals and buffers are separate records. `PlanMetrics` gives root-based totals | **no** | 2 ✅ |
 | `analysis` | Rule-based findings (severity, confidence, evidence, suggested investigation, limitations) and per-node self time | **no** | 3 ✅ |
 | `recommendation` | Conservative index recommendations from simple AND conditions; SQL is text only, never executed | **no** | 3 ✅ |
-| `comparison` | Before/after metrics and structural diff | **no** | 6 |
+| `comparison` | Before/after metric changes with noise thresholds, operation matching (top-down alignment by kind, then same-table scans), changed/added/removed operations, findings resolved/introduced/persisting, warnings, verdict | **no** | 6 ✅ |
 | `explain` | OpenAI-compatible provider layer with tool calling (Groq, Gemini, OpenAI, Ollama), anonymizer, grounded context and prompt, number verifier; "ask the plan" agent with read-only plan tools; second-opinion review with a column check; leak check. See docs/AI.md | **no** (JDK HTTP client) | 5 ✅, 5b ✅ |
 | `eval` | AI evaluation scorecard over the real fixtures (command-line tool in the same jar) | **no** | 5b ✅ |
 | `report` | JSON/Markdown export, opt-in shared reports, retention job | yes | 7 |
@@ -152,7 +152,8 @@ Base path `/api/v1`. JSON in and out. Request bodies are limited to 2 MiB, JSON 
 |---|---|---|---|---|
 | `GET /health` | Service and database status | 200 `{status:"UP", version, database:{status:"UP"}}`; 503 if the database is down | — | 1 |
 | `POST /plans/analyze` | Parse and analyze one plan. `plan` is the JSON or the raw pasted text. Optional `query` text is never executed | 200 `AnalysisResponse` | 400 `VALIDATION_ERROR`/`MALFORMED_JSON`, 413 `PAYLOAD_TOO_LARGE`, 422 `UNPARSEABLE_PLAN` with `reason` (EMPTY_INPUT, MALFORMED_JSON, NOT_A_PLAN, MULTIPLE_PLANS, INVALID_FIELD, TOO_LARGE) and `path` | 2–3 ✅ |
-| `POST /plans/compare` | Compare `before` and `after` plans | 200 `ComparisonResponse` | as above | 6 |
+| `POST /plans/compare` | Analyze and compare `before` and `after` plans of the same query | 200 `{before: AnalysisResponse, after: AnalysisResponse, comparison: {verdict, verdictBasis, headline, metrics[], nodeChanges[], matches[], findings, warnings[]}}` | 400 `VALIDATION_ERROR`; 422 `UNPARSEABLE_PLAN` naming the side | 6 ✅ |
+| `POST /plans/compare/explain` (+ `/prepare`, `/complete`) | AI summary of the change, grounded in the comparison; ids `b…`/`a…` | 200 explanation | as `/plans/explain` | 6 ✅ |
 | `POST /plans/explain` (+ `/prepare`, `/complete`) | AI explanation of a plan, node or finding; the server re-analyzes the plan sent | 200 `{summary, facts[], hypotheses[], nextSteps[], verification, provider, model}` | 400 `AI_CONFIGURATION`/`AI_AUTHENTICATION`/`INVALID_REQUEST`, 429 `AI_RATE_LIMITED`/`DEMO_LIMIT_REACHED`, 502 `AI_PROVIDER_ERROR`, 504 `AI_TIMEOUT` | 5 ✅ |
 | `GET /ai/status`, `POST /ai/models` | Demo availability and allowance; a provider's current models | 200 | 400 | 5 ✅ |
 | `POST /plans/ask` | "Ask the plan": a question answered by a model that looks things up in the plan; the browser sends earlier turns | 200 `{answer, answerVerified, nodeIds[], hypotheses[], followUps[], lookups[], verification, provider, model}` | as `/plans/explain` | 5b ✅ |
@@ -200,11 +201,11 @@ Routes (React Router):
 
 | Route | Page | Contents |
 |---|---|---|
-| `/` | Landing | Hero, product preview, features (comparison marked coming soon), "AI that shows its work" section, how it works, example input, GitHub and docs CTAs. States: free and open source, no sign-up, no database connection, works with pasted EXPLAIN JSON |
+| `/` | Landing | Hero, product preview, features, "AI that shows its work" section, how it works, example input, GitHub and docs CTAs. States: free and open source, no sign-up, no database connection, works with pasted EXPLAIN JSON |
 | `/app/analyze` | Dashboard / Query Analyzer | Plan input, Analyze button, cards for execution time, total cost and rows, plan structure list, interactive graph with node details (PR 4), findings, recommendations (PR 3), AI section with Explain, Ask the plan and Second opinion tabs (PR 5, 5b) |
 | `/app/plans/:analysisId` | Execution Plan Details | Full-height graph and node inspector, findings and recommendations, loaded from browser history (PR 4) |
-| `/app/compare` | Plan Comparison | Two inputs, metric deltas, structural diff, Recharts charts (PR 6) |
-| `/app/history` | Analysis History | Last 20 analyses stored in this browser only (localStorage), with open, delete and clear all (PR 4) |
+| `/app/compare` | Plan Comparison | Two inputs (paste, pick from history, or one of three real example pairs), verdict, warnings, metrics table, what changed in the plan, findings resolved/new/still present, both graphs side by side with linked selection, AI summary of the change (PR 6) |
+| `/app/history` | Analysis History | Last 20 analyses stored in this browser only (localStorage), named by the user or automatically (top operation, tables, time), with open, rename, delete and clear all (PR 4, naming PR 6) |
 | `/app/settings` | Settings | AI mode (free demo, own key kept in the tab only, local Ollama), provider, model list, anonymize toggle (PR 5) |
 | `/docs` | About / Documentation | Input format, how to capture EXPLAIN JSON, limitations, security model |
 
@@ -218,8 +219,9 @@ image is available.)
 ## 6. Deferred and out of scope
 
 AI explanations (PR 5), the "ask the plan" agent, the second opinion and the evaluation scorecard (PR 5b) are
-optional and grounded in the deterministic findings; see docs/AI.md. Still deferred: an AI narrative for plan
-comparison (PR 6), and an MCP server, CLI and GitHub Action (PR 8). The full list
+optional and grounded in the deterministic findings; see docs/AI.md. The AI summary of a comparison arrived with PR 6.
+Still deferred: an MCP server, CLI and GitHub Action (PR 8). Comparison charts (Recharts) were left out: a
+metrics table with directions says the same with less weight. The full list
 of what PR 3 deliberately leaves out, AI-related and otherwise, is in `docs/pr/PR-03-analyzer.md`.
 
 ## 7. Things deliberately smaller than the full spec

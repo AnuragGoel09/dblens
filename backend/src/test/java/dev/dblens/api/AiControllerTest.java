@@ -339,4 +339,50 @@ class AiControllerTest {
                 .andExpect(jsonPath("$.provider").value("Ollama (your computer)"))
                 .andExpect(jsonPath("$.findings[0].index").value(1));
     }
+
+    // ---- PR 6: comparison summary ----
+
+    @Test
+    void explainsAComparisonOnTheDemoWithPrefixedIds() throws Exception {
+        java.util.List<LlmRequest> seen = new java.util.ArrayList<>();
+        when(providers.forDemo()).thenReturn(new LlmProvider() {
+            public String name() {
+                return "Groq (DBLens demo)";
+            }
+
+            public LlmResponse complete(LlmRequest request) {
+                seen.add(request);
+                return new LlmResponse("{\"summary\": \"table_1 is now read through an index.\", \"facts\": "
+                        + "[{\"text\": \"b1 became a1.\", \"nodeIds\": [\"b1\", \"a1\"]}]}", "m");
+            }
+
+            public List<String> listModels() {
+                return List.of();
+            }
+        });
+        ObjectNode body = mapper.createObjectNode();
+        body.put("before", Fixtures.pair("add-index", "before"));
+        body.put("after", Fixtures.pair("add-index", "after"));
+        body.put("anonymize", false); // ignored by the demo, which always anonymizes
+        postJson("/api/v1/plans/compare/explain", body, "10.0.2.1")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.summary").value("orders is now read through an index."))
+                .andExpect(jsonPath("$.facts[0].nodeIds[1]").value("a1"))
+                .andExpect(jsonPath("$.anonymized").value(true));
+        org.junit.jupiter.api.Assertions.assertFalse(seen.get(0).messages().get(1).content().contains("orders"));
+    }
+
+    @Test
+    void comparisonSummaryBrowserFlow() throws Exception {
+        ObjectNode body = mapper.createObjectNode();
+        body.put("before", Fixtures.pair("more-work-mem", "before"));
+        body.put("after", Fixtures.pair("more-work-mem", "after"));
+        postJson("/api/v1/plans/compare/explain/prepare", body, "10.0.2.2")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.messages[0].content").value(org.hamcrest.Matchers.containsString("how a PostgreSQL query plan changed")));
+        body.put("answer", "{\"summary\": \"The sort fits in memory now.\"}");
+        postJson("/api/v1/plans/compare/explain/complete", body, "10.0.2.2")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.provider").value("Ollama (your computer)"));
+    }
 }

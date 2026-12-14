@@ -21,7 +21,8 @@ import PlanTree from "../components/PlanTree";
 import FindingsPanel from "../components/FindingsPanel";
 import RecommendationsPanel from "../components/RecommendationsPanel";
 import { allNodes, describeNode, severityByNode } from "../lib/plan";
-import { saveAnalysis } from "../lib/history";
+import { renameAnalysis, saveAnalysis } from "../lib/history";
+import { MAX_NAME_LENGTH } from "../lib/planName";
 import PlanExplorer from "../components/PlanExplorer";
 import AiWorkbench from "../components/AiWorkbench";
 import { checkJson } from "../lib/checkJson";
@@ -43,6 +44,8 @@ export default function AnalyzerPage() {
   const analysis = useAnalyzePlan();
   // The text that produced the current result (the editor may have changed since).
   const [analyzedInput, setAnalyzedInput] = useState<string>();
+  // Optional name for Plan History and Compare, e.g. "orders by status, before index".
+  const [name, setName] = useState("");
 
   const result = analysis.data;
   const error = analysis.error;
@@ -85,22 +88,35 @@ export default function AnalyzerPage() {
               </span>
             )}
           </p>
-          <button
-            type="button"
-            className="btn-primary"
-            disabled={state.kind === "empty" || analysis.isPending}
-            onClick={() =>
-              analysis.mutate(input, {
-                onSuccess: (data) => {
-                  setAnalyzedInput(input);
-                  saveAnalysis(data, new Date(), input);
-                },
-              })
-            }
-          >
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
-            {analysis.isPending ? "Analyzing…" : "Analyze"}
-          </button>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <input
+              type="text"
+              value={name}
+              maxLength={MAX_NAME_LENGTH}
+              onChange={(e) => setName(e.target.value)}
+              // Renaming after analyzing updates the saved entry too.
+              onBlur={() => result && renameAnalysis(result.analysisId, name)}
+              placeholder="Name (optional), e.g. orders by status, before index"
+              aria-label="Name for this analysis (optional)"
+              className="input sm:w-80"
+            />
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={state.kind === "empty" || analysis.isPending}
+              onClick={() =>
+                analysis.mutate(input, {
+                  onSuccess: (data) => {
+                    setAnalyzedInput(input);
+                    saveAnalysis(data, new Date(), input, name);
+                  },
+                })
+              }
+            >
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+              {analysis.isPending ? "Analyzing…" : "Analyze"}
+            </button>
+          </div>
         </div>
       </section>
 

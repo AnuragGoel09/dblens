@@ -1,6 +1,7 @@
 package dev.dblens.config;
 
 import dev.dblens.analysis.PlanAnalyzer;
+import dev.dblens.comparison.PlanComparer;
 import dev.dblens.plan.parser.ParserLimits;
 import dev.dblens.plan.parser.PlanParser;
 import dev.dblens.recommendation.IndexAdvisor;
@@ -28,5 +29,10 @@ public class PlanParserConfig {
     @Bean
     IndexAdvisor indexAdvisor() {
         return new IndexAdvisor();
+    }
+
+    @Bean
+    PlanComparer planComparer() {
+        return new PlanComparer();
     }
 }

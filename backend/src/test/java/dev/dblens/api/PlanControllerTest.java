@@ -125,4 +125,42 @@ class PlanControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body));
     }
+
+    // ---- PR 6: comparison ----
+
+    private ResultActions compare(String body) throws Exception {
+        return mvc.perform(post("/api/v1/plans/compare").contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    @Test
+    void comparesTwoPlansOfTheSameQuery() throws Exception {
+        ObjectNode body = objectMapper.createObjectNode();
+        body.put("before", Fixtures.pair("add-index", "before"));
+        body.put("after", Fixtures.pair("add-index", "after"));
+        compare(body.toString())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.before.plan.children[0].nodeType").value("Seq Scan"))
+                .andExpect(jsonPath("$.after.plan.children[0].nodeType").value("Bitmap Heap Scan"))
+                .andExpect(jsonPath("$.comparison.verdict").value("FASTER"))
+                .andExpect(jsonPath("$.comparison.metrics[0].key").value("executionTimeMs"))
+                .andExpect(jsonPath("$.comparison.nodeChanges[0].notes[0]").value("Seq Scan → Bitmap Heap Scan"))
+                .andExpect(jsonPath("$.comparison.matches[?(@.beforeId == 'n1')].afterId").value("n1"))
+                .andExpect(jsonPath("$.comparison.findings.resolved[0].ruleId").value("seq-scan-filter-discards-rows"));
+    }
+
+    @Test
+    void anUnreadablePlanInAComparisonSaysWhichSide() throws Exception {
+        ObjectNode body = objectMapper.createObjectNode();
+        body.put("before", Fixtures.plan("hash-join.json"));
+        body.put("after", "Seq Scan on orders (cost=0.00..1.00 rows=1 width=4)");
+        compare(body.toString())
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("UNPARSEABLE_PLAN"))
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.startsWith("The \"after\" plan: ")));
+    }
+
+    @Test
+    void comparisonNeedsBothPlans() throws Exception {
+        compare("{\"before\": []}").andExpect(status().isBadRequest());
+    }
 }

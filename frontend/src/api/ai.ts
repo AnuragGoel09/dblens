@@ -240,3 +240,26 @@ function post<T>(path: string, body: unknown): Promise<T> {
     body: JSON.stringify(body),
   });
 }
+
+// ---- Comparison summary ----
+
+export interface ExplainComparisonInput {
+  before: string;
+  after: string;
+  question?: string;
+}
+
+/**
+ * An AI explanation of what changed between two plans, checked against both. Operation ids in the answer are
+ * prefixed: "b3" is n3 in the before plan, "a3" in the after plan.
+ */
+export async function explainComparison(input: ExplainComparisonInput, settings: AiSettings = loadAiSettings()): Promise<Explanation> {
+  const base = { before: input.before, after: input.after, question: input.question || undefined };
+  if (settings.mode === "ollama-browser") {
+    const local = { ...base, anonymize: settings.anonymize };
+    const prepared = await post<{ messages: ChatMessage[] }>("/plans/compare/explain/prepare", local);
+    const answer = await completeWithLocalOllama(prepared.messages, settings);
+    return post<Explanation>("/plans/compare/explain/complete", { ...local, answer, model: settings.ollamaModel });
+  }
+  return post<Explanation>("/plans/compare/explain", { ...base, ...providerFields(settings) });
+}

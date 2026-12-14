@@ -78,6 +78,21 @@ public final class Anonymizer {
         return a;
     }
 
+    /**
+     * Learns the names of several plans at once (for a comparison), so the same table gets the same
+     * placeholder in both. Deterministic for the same plans in the same order.
+     */
+    public static Anonymizer forPlans(PlanNode... roots) {
+        Anonymizer a = new Anonymizer(true);
+        for (PlanNode root : roots) {
+            root.walk(a::learnStructured);
+        }
+        for (PlanNode root : roots) {
+            root.walk(a::learnConditions);
+        }
+        return a;
+    }
+
     public boolean enabled() {
         return enabled;
     }

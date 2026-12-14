@@ -1,5 +1,6 @@
 import type { AnalysisResponse, Severity } from "../api/plans";
-import { describeNode, worst } from "./plan";
+import { worst } from "./plan";
+import { autoName, cleanName } from "./planName";
 
 /**
  * Analysis history kept only in this browser (localStorage). Nothing is uploaded. Storage can be
@@ -15,7 +16,10 @@ export const MAX_BYTES = 3_000_000;
 export interface HistoryEntry {
   id: string;
   createdAt: string;
+  /** Automatic name at the time of saving; display names are recomputed (see {@link displayName}). */
   title: string;
+  /** A name the user gave this analysis, e.g. "orders by status, before index". */
+  name?: string;
   executionTimeMs?: number;
   totalCost?: number;
   findingCount: number;
@@ -40,12 +44,18 @@ export function getAnalysis(id: string): HistoryEntry | undefined {
   return loadHistory().find((e) => e.id === id);
 }
 
+/** The user's name for an entry, or the automatic one from its plan. */
+export function displayName(entry: HistoryEntry): string {
+  return cleanName(entry.name) ?? autoName(entry.analysis);
+}
+
 /** Saves an analysis at the top of the history. Returns false if it could not be stored. */
-export function saveAnalysis(analysis: AnalysisResponse, now: Date = new Date(), planInput?: string): boolean {
+export function saveAnalysis(analysis: AnalysisResponse, now: Date = new Date(), planInput?: string, name?: string): boolean {
   const entry: HistoryEntry = {
     id: analysis.analysisId,
     createdAt: now.toISOString(),
-    title: describeNode(analysis.plan),
+    title: autoName(analysis),
+    name: cleanName(name),
     executionTimeMs: analysis.metrics.executionTimeMs,
     totalCost: analysis.metrics.totalCost,
     findingCount: analysis.findings.length,
@@ -59,6 +69,15 @@ export function saveAnalysis(analysis: AnalysisResponse, now: Date = new Date(),
     entries = entries.slice(0, -1);
   }
   if (!entries.some((e) => e.id === entry.id)) return false;
+  return write(entries);
+}
+
+/** Gives a saved analysis a name; an empty name goes back to the automatic one. Returns false if not saved. */
+export function renameAnalysis(id: string, name: string): boolean {
+  const entries = loadHistory();
+  const entry = entries.find((e) => e.id === id);
+  if (!entry) return false;
+  entry.name = cleanName(name);
   return write(entries);
 }
 

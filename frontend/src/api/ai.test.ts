@@ -1,4 +1,4 @@
-import { askPlan, explain, reviewPlan } from "./ai";
+import { askPlan, explain, explainComparison, reviewPlan } from "./ai";
 import { ApiError } from "./client";
 import { DEFAULT_AI_SETTINGS, setApiKey } from "../lib/aiSettings";
 
@@ -114,5 +114,27 @@ describe("reviewPlan", () => {
       "/api/v1/plans/review/complete",
     ]);
     expect(requestBody(spy, 2)).toMatchObject({ answer: "{\"summary\":\"ok\"}", model: "llama3.2" });
+  });
+});
+
+describe("explainComparison", () => {
+  it("sends both plans to the demo, always anonymized", async () => {
+    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(json(EXPLANATION));
+    await explainComparison({ before: "[1]", after: "[2]", question: "real?" }, DEFAULT_AI_SETTINGS);
+    expect(spy.mock.calls[0]?.[0]).toBe("/api/v1/plans/compare/explain");
+    expect(requestBody(spy, 0)).toEqual({ before: "[1]", after: "[2]", question: "real?", anonymize: true });
+  });
+
+  it("works with local Ollama through prepare and complete", async () => {
+    const spy = vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(json({ messages: [{ role: "system", content: "rules" }] }))
+      .mockResolvedValueOnce(json({ choices: [{ message: { content: "{\"summary\":\"ok\"}" } }] }))
+      .mockResolvedValueOnce(json(EXPLANATION));
+    await explainComparison({ before: "[1]", after: "[2]" }, { ...DEFAULT_AI_SETTINGS, mode: "ollama-browser", ollamaModel: "llama3.2" });
+    expect(spy.mock.calls.map((c) => c[0])).toEqual([
+      "/api/v1/plans/compare/explain/prepare",
+      "http://localhost:11434/v1/chat/completions",
+      "/api/v1/plans/compare/explain/complete",
+    ]);
   });
 });

@@ -80,8 +80,13 @@ To run the backend against the Compose database, publish its port first by uncom
    with its evidence and limitations; and copyable `CREATE INDEX` suggestions with their trade-offs. DBLens never
    runs any SQL.
 4. Explore the interactive graph: zoom, pan, collapse subtrees and click an operation for its full details.
-   **Open full view** for large plans. Recent analyses are kept in **Plan History**, in this browser only.
-5. Optional AI, using the free demo (if the server offers it), your own Groq/Gemini/OpenAI key, or Ollama on your
+   **Open full view** for large plans. Recent analyses are kept in **Plan History**, in this browser only. Give
+   an analysis a name (optional) to find it later and to pick it on Compare Plans; otherwise it's named after its
+   top operation, tables and time.
+5. **Compare Plans**: paste the plan before and after a change (or pick from history, or load one of the real
+   examples) to see the verdict, metric changes with noise thresholds, which operations changed, appeared or
+   disappeared, and which findings were resolved or introduced, with both graphs side by side.
+6. Optional AI, using the free demo (if the server offers it), your own Groq/Gemini/OpenAI key, or Ollama on your
    computer. Names are anonymized before sending by default, and every number in an answer is checked against the
    plan. See [docs/AI.md](docs/AI.md).
    - **Explain**: the plan, an operation, a finding or an index recommendation in plain language.
@@ -89,6 +94,7 @@ To run the backend against the Compose database, publish its port first by uncom
      answers and shows what it looked at.
    - **Second opinion**: an AI review of the findings and index recommendations, with any proposed index checked
      against the columns the plan shows.
+   - **Explain the change** (on Compare Plans): why the after plan is faster or slower, built on the comparison.
    - `scripts/scorecard.sh` measures all of this on the real fixtures (valid JSON, numbers not in the plan,
      leaks, latency).
 
@@ -114,8 +120,8 @@ each decision.
 | 3 | Deterministic analyzer and index recommendations | Done |
 | 4 | Interactive plan visualization (React Flow), local history | Done |
 | 5 | Optional grounded AI explanations (Groq, Gemini, OpenAI, Ollama; demo or own key) | Done |
-| 5b | "Ask the plan" tool-calling agent, AI second opinion with column check, evaluation scorecard | In review |
-| 6 | Before/after plan comparison | Planned |
+| 5b | "Ask the plan" tool-calling agent, AI second opinion with column check, evaluation scorecard | Done |
+| 6 | Before/after plan comparison with an AI summary of the change | In review |
 | 7 | Public release: docs, export, sharing, security review, deployment | Planned |
 | 8 | CLI, MCP server, agent integrations | After the core is stable |
 

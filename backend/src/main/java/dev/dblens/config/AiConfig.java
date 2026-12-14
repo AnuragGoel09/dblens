@@ -1,5 +1,6 @@
 package dev.dblens.config;
 
+import dev.dblens.explain.ComparisonExplainer;
 import dev.dblens.explain.DemoQuota;
 import dev.dblens.explain.ExplanationService;
 import dev.dblens.explain.PlanAgent;
@@ -22,6 +23,11 @@ public class AiConfig {
     @Bean
     PlanAgent planAgent() {
         return new PlanAgent();
+    }
+
+    @Bean
+    ComparisonExplainer comparisonExplainer() {
+        return new ComparisonExplainer();
     }
 
     @Bean

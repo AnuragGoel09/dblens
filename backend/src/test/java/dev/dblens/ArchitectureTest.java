@@ -15,7 +15,8 @@ import com.tngtech.archunit.lang.ArchRule;
 class ArchitectureTest {
 
     private static final String[] DOMAIN = {
-        "dev.dblens.plan..", "dev.dblens.analysis..", "dev.dblens.recommendation..", "dev.dblens.explain.."};
+        "dev.dblens.plan..", "dev.dblens.analysis..", "dev.dblens.recommendation..", "dev.dblens.comparison..",
+        "dev.dblens.explain..", "dev.dblens.eval.."};
 
     @ArchTest
     static final ArchRule domainDoesNotDependOnSpring = noClasses()
@@ -43,7 +44,8 @@ class ArchitectureTest {
 
     @ArchTest
     static final ArchRule deterministicAnalysisDoesNotDependOnAi = noClasses()
-            .that().resideInAnyPackage("dev.dblens.plan..", "dev.dblens.analysis..", "dev.dblens.recommendation..")
+            .that().resideInAnyPackage("dev.dblens.plan..", "dev.dblens.analysis..", "dev.dblens.recommendation..",
+                    "dev.dblens.comparison..")
             .should().dependOnClassesThat().resideInAnyPackage("dev.dblens.explain..")
             .because("core analysis must work without any AI provider");
 }

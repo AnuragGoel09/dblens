@@ -52,12 +52,11 @@ const FEATURES = [
   {
     icon: GitCompare,
     title: "Before / after comparison",
-    body: "Compare two plans to see improvements and regressions in time, buffers and plan structure.",
-    soon: true,
+    body: "Compare two plans of the same query to see what improved and what regressed: time, disk spills, scan and join strategies, and findings resolved.",
   },
 ];
 
-const AI_FEATURES = [
+const AI_FEATURES: { icon: typeof Sparkles; title: string; body: string }[] = [
   {
     icon: Sparkles,
     title: "Explain",
@@ -72,6 +71,11 @@ const AI_FEATURES = [
     icon: Scale,
     title: "Second opinion",
     body: "An AI review of DBLens's own findings: what to fix first, what it disagrees with, and what the rules may have missed.",
+  },
+  {
+    icon: GitCompare,
+    title: "Explain the change",
+    body: "After a fix, a plain-language summary of why the new plan is faster or slower, built on the before/after comparison.",
   },
 ];
 
@@ -204,13 +208,10 @@ export default function LandingPage() {
             Everything you need to read a query plan
           </h2>
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map(({ icon: Icon, title, body, soon }) => (
+            {FEATURES.map(({ icon: Icon, title, body }) => (
               <article key={title} className="card p-5">
                 <Icon className="h-5 w-5 text-accent-purple" aria-hidden="true" />
-                <h3 className="mt-3 flex items-center gap-2 font-medium text-white">
-                  {title}
-                  {soon && <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-normal uppercase tracking-wide text-slate-400">Coming soon</span>}
-                </h3>
+                <h3 className="mt-3 font-medium text-white">{title}</h3>
                 <p className="mt-1.5 text-sm text-slate-400">{body}</p>
               </article>
             ))}
@@ -227,7 +228,7 @@ export default function LandingPage() {
             <p className="mt-2 max-w-2xl text-sm text-slate-400">
               The AI builds on DBLens's deterministic analysis instead of replacing it, and nothing it says is taken on trust.
             </p>
-            <div className="mt-8 grid gap-4 md:grid-cols-3">
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {AI_FEATURES.map(({ icon: Icon, title, body }) => (
                 <article key={title} className="rounded-xl border border-white/8 bg-navy-950/60 p-5">
                   <Icon className="h-5 w-5 text-accent-purple" aria-hidden="true" />

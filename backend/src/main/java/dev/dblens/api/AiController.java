@@ -6,6 +6,7 @@ import dev.dblens.analysis.PlanAnalyzer;
 import dev.dblens.config.AiProperties;
 import dev.dblens.explain.AgentAnswer;
 import dev.dblens.explain.AgentRequest;
+import dev.dblens.explain.ComparisonExplainer;
 import dev.dblens.explain.DemoQuota;
 import dev.dblens.explain.Explanation;
 import dev.dblens.explain.ExplanationRequest;
@@ -53,10 +54,13 @@ public class AiController {
     private final DemoModelResolver demoModels;
     private final PlanAgent agent;
     private final ReviewService reviews;
+    private final ComparisonExplainer comparisons;
 
     public AiController(PlanParser parser, PlanAnalyzer analyzer, ExplanationService explanations,
                         ProviderFactory providers, DemoQuota quota, AiProperties properties, EndpointPolicy policy,
-                        DemoModelResolver demoModels, PlanAgent agent, ReviewService reviews) {
+                        DemoModelResolver demoModels, PlanAgent agent, ReviewService reviews,
+                        ComparisonExplainer comparisons) {
+        this.comparisons = comparisons;
         this.agent = agent;
         this.reviews = reviews;
         this.parser = parser;
@@ -120,6 +124,22 @@ public class AiController {
 
     public record ReviewCompleteBody(
             @NotNull(message = "is required") JsonNode plan,
+            Boolean anonymize,
+            @NotNull(message = "is required") @Size(max = 100_000) String answer,
+            @Size(max = 200) String model) {}
+
+    /** An AI summary of a before/after comparison. */
+    public record CompareExplainBody(
+            @NotNull(message = "is required") JsonNode before,
+            @NotNull(message = "is required") JsonNode after,
+            @Size(max = ExplanationRequest.MAX_QUESTION_CHARS) String question,
+            Boolean anonymize,
+            ProviderFactory.ProviderSettings provider) {}
+
+    public record CompareCompleteBody(
+            @NotNull(message = "is required") JsonNode before,
+            @NotNull(message = "is required") JsonNode after,
+            @Size(max = ExplanationRequest.MAX_QUESTION_CHARS) String question,
             Boolean anonymize,
             @NotNull(message = "is required") @Size(max = 100_000) String answer,
             @Size(max = 200) String model) {}
@@ -202,6 +222,38 @@ public class AiController {
         ParsedPlan plan = parser.parse(body.plan());
         ReviewService.Prompt prompt = reviews.prepare(plan, analyzer.analyze(plan), body.anonymize() != null && body.anonymize());
         return reviews.finish(prompt, body.answer(), "Ollama (your computer)", body.model());
+    }
+
+    /** An AI explanation of what changed between two plans of the same query. */
+    @PostMapping(path = "/api/v1/plans/compare/explain", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public Explanation explainComparison(@Valid @RequestBody CompareExplainBody body, HttpServletRequest http) {
+        ParsedPlan before = PlanController.parseSide(parser, body.before(), "before");
+        ParsedPlan after = PlanController.parseSide(parser, body.after(), "after");
+        AnalysisResult ba = analyzer.analyze(before);
+        AnalysisResult aa = analyzer.analyze(after);
+        if (body.provider() != null) {
+            return comparisons.explain(before, ba, after, aa, body.question(), body.anonymize() == null || body.anonymize(),
+                    providers.forUser(body.provider()), body.provider().model());
+        }
+        return withDemo(http, (demo, model) -> comparisons.explain(before, ba, after, aa, body.question(), true, demo, model));
+    }
+
+    @PostMapping(path = "/api/v1/plans/compare/explain/prepare", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public PrepareResponse prepareComparison(@Valid @RequestBody CompareExplainBody body) {
+        ParsedPlan before = PlanController.parseSide(parser, body.before(), "before");
+        ParsedPlan after = PlanController.parseSide(parser, body.after(), "after");
+        boolean anonymize = body.anonymize() != null && body.anonymize();
+        return new PrepareResponse(comparisons.prepare(before, analyzer.analyze(before), after, analyzer.analyze(after),
+                body.question(), anonymize).messages(), anonymize);
+    }
+
+    @PostMapping(path = "/api/v1/plans/compare/explain/complete", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public Explanation completeComparison(@Valid @RequestBody CompareCompleteBody body) {
+        ParsedPlan before = PlanController.parseSide(parser, body.before(), "before");
+        ParsedPlan after = PlanController.parseSide(parser, body.after(), "after");
+        ExplanationService.Prompt prompt = comparisons.prepare(before, analyzer.analyze(before), after, analyzer.analyze(after),
+                body.question(), body.anonymize() != null && body.anonymize());
+        return comparisons.finish(prompt, body.answer(), "Ollama (your computer)", body.model());
     }
 
     /**

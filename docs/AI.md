@@ -74,6 +74,16 @@ Key and similar). Each column is reported as shown on the table, shown on anothe
 DBLens writes `CREATE INDEX CONCURRENTLY` SQL for the proposal only when every column is confirmed. The
 deterministic findings remain the source of truth; the review never changes them.
 
+## Explain the change (comparison)
+
+On **Compare Plans**, "Explain the change with AI" summarizes why the after plan is faster or slower. The model
+gets DBLens's deterministic comparison (verdict, metric changes and their assessment, changed/added/removed
+operations with notes, findings resolved or introduced, warnings) and the full details of the operations that
+changed, in both plans. Operation ids are prefixed so they can't be confused: `b3` is n3 in the before plan,
+`a3` in the after plan. Both plans share one anonymizer, so a table has the same placeholder on both sides. The
+answer is checked against everything in that context, like any explanation, and the prompt reminds the model
+that each plan is a single run, so small differences may be noise.
+
 ## How answers are grounded and checked
 
 1. **The server builds the context**: it re-parses and re-analyzes the plan from the request (it never trusts
@@ -100,8 +110,9 @@ deterministic findings remain the source of truth; the review never changes them
 - **Local Ollama** keeps everything on your computer.
 - DBLens stores nothing: not plans, keys, prompts, conversations or answers. Keys and request bodies are never
   logged.
-- **Tested on every fixture**: `LeakCheckTest` runs explanations, reviews and agent conversations (using every
-  tool) over all real PostgreSQL fixtures and fails if any real table, column, index, alias or literal value
+- **Tested on every fixture**: `LeakCheckTest` runs explanations, reviews, agent conversations (using every
+  tool) and comparison summaries (every before/after pair, and pairs of unrelated plans) over the real PostgreSQL
+  fixtures and fails if any real table, column, index, alias or literal value
   appears in what would be sent. It also proves the check catches those names when anonymization is off.
 
 ## Ways to use it
@@ -173,6 +184,8 @@ All providers are reached through their OpenAI-compatible chat-completions API, 
 | `POST /api/v1/plans/ask` | `{plan, question, history?: [{role: user\|assistant, content}], anonymize?, provider?}` → `{answer, answerVerified, nodeIds, hypotheses, followUps, lookups, verification, …}` |
 | `POST /api/v1/plans/review` | `{plan, anonymize?, provider?}` → `{summary, findings[], indexes[] (with checked suggestion), missed[], verification, …}` |
 | `POST /api/v1/plans/review/prepare`, `/complete` | The review for browser-side local Ollama |
+| `POST /api/v1/plans/compare/explain` | `{before, after, question?, anonymize?, provider?}` → explanation of the change (ids `b…`/`a…`) |
+| `POST /api/v1/plans/compare/explain/prepare`, `/complete` | The same for browser-side local Ollama |
 | `POST /api/v1/ai/models` | Current model list for a provider and key |
 
 Errors: `400 AI_CONFIGURATION` / `AI_AUTHENTICATION` / `INVALID_REQUEST`, `429 AI_RATE_LIMITED` /

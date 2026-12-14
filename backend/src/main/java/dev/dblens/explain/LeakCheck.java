@@ -34,7 +34,8 @@ public final class LeakCheck {
         learned.schemaNames().stream().filter(s -> !s.equals("public")).forEach(names::add);
 
         String fixed = (PlanAgent.SYSTEM_PROMPT + ExplanationService.SYSTEM_PROMPT + ReviewService.SYSTEM_PROMPT
-                + PlanAgent.FINAL_NUDGE + toolText()).toLowerCase(Locale.ROOT);
+                + ComparisonExplainer.SYSTEM_PROMPT + PlanAgent.FINAL_NUDGE + toolText()
+                + String.join("\n", dev.dblens.comparison.PlanComparer.METRIC_LABELS)).toLowerCase(Locale.ROOT);
         StringBuilder sent = new StringBuilder();
         for (ChatMessage m : messages) {
             if (m.content() != null) {

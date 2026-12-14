@@ -244,4 +244,19 @@ describe("AnalyzerPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /^analyze$/i }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/could not reach the dblens api/i);
   });
+
+  it("saves the analysis under the name given, and renaming afterwards updates it", async () => {
+    mockApi({ status: 200, body: ANALYSIS });
+    renderApp("/app/analyze");
+    typePlan("[]");
+    const name = screen.getByLabelText("Name for this analysis (optional)");
+    fireEvent.change(name, { target: { value: "pending orders, before index" } });
+    fireEvent.click(screen.getByRole("button", { name: /^analyze$/i }));
+    await screen.findByTestId("finding");
+    expect(loadHistory()[0]?.name).toBe("pending orders, before index");
+
+    fireEvent.change(name, { target: { value: "pending orders, baseline" } });
+    fireEvent.blur(name);
+    expect(loadHistory()[0]?.name).toBe("pending orders, baseline");
+  });
 });

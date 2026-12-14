@@ -74,6 +74,33 @@ class LeakCheckTest {
     }
 
     @Test
+    void comparisonSummariesLeakNothingForEveryPairAndForUnrelatedPlans() throws IOException {
+        List<String[]> pairs = new ArrayList<>();
+        Path root = Path.of(System.getProperty("dblens.fixtures.dir", "../fixtures"));
+        try (Stream<Path> dirs = Files.list(root.resolve("pairs"))) {
+            dirs.filter(Files::isDirectory).sorted()
+                    .forEach(d -> pairs.add(new String[] {d.resolve("before.json").toString(), d.resolve("after.json").toString()}));
+        }
+        List<Path> all = fixtures();
+        for (int i = 0; i + 1 < all.size(); i += 2) {
+            pairs.add(new String[] {all.get(i).toString(), all.get(i + 1).toString()}); // different queries, different names
+        }
+        List<String> problems = new ArrayList<>();
+        for (String[] pair : pairs) {
+            ParsedPlan before = new PlanParser().parse(Files.readString(Path.of(pair[0])));
+            ParsedPlan after = new PlanParser().parse(Files.readString(Path.of(pair[1])));
+            List<ChatMessage> sent = new ComparisonExplainer().prepare(before, new PlanAnalyzer().analyze(before), after,
+                    new PlanAnalyzer().analyze(after), "is it faster?", true).messages();
+            List<String> leaks = new ArrayList<>(LeakCheck.leaks(before.root(), sent));
+            leaks.addAll(LeakCheck.leaks(after.root(), sent));
+            if (!leaks.isEmpty()) {
+                problems.add(pair[0] + " vs " + pair[1] + ": " + leaks);
+            }
+        }
+        assertEquals(List.of(), problems);
+    }
+
+    @Test
     void theCheckDoesCatchNamesWhenAnonymizationIsOff() throws IOException {
         ParsedPlan plan = new PlanParser().parse(Files.readString(fixtures().stream()
                 .filter(p -> p.getFileName().toString().equals("hash-join.json")).findFirst().orElseThrow()));

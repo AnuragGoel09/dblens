@@ -1,5 +1,5 @@
 import type { AnalysisResponse, Finding } from "../api/plans";
-import { clearHistory, deleteAnalysis, getAnalysis, loadHistory, MAX_ENTRIES, saveAnalysis } from "./history";
+import { clearHistory, deleteAnalysis, displayName, getAnalysis, loadHistory, MAX_ENTRIES, renameAnalysis, saveAnalysis } from "./history";
 
 function analysis(id: string, extra: Partial<AnalysisResponse> = {}): AnalysisResponse {
   return {
@@ -20,7 +20,8 @@ describe("history", () => {
     expect(saveAnalysis(analysis("b"), new Date("2026-01-01T11:00:00Z"))).toBe(true);
     expect(loadHistory().map((e) => e.id)).toEqual(["b", "a"]);
     const a = getAnalysis("a");
-    expect(a?.title).toBe("Seq Scan on orders");
+    expect(a?.title).toBe("Seq Scan on orders · 12.5 ms");
+    expect(a && displayName(a)).toBe("Seq Scan on orders · 12.5 ms");
     expect(a?.executionTimeMs).toBe(12.5);
     expect(a?.analysis.plan.nodeType).toBe("Seq Scan");
   });
@@ -67,5 +68,16 @@ describe("history", () => {
     expect(loadHistory()).toEqual([]);
     localStorage.setItem("dblens.history.v1", JSON.stringify([{ nope: true }, 42]));
     expect(loadHistory()).toEqual([]);
+  });
+
+  it("keeps a name the user gave, and renaming to blank goes back to the automatic name", () => {
+    saveAnalysis(analysis("a"), new Date(), "[]", "  orders by status, before index ");
+    expect(displayName(getAnalysis("a")!)).toBe("orders by status, before index");
+    expect(renameAnalysis("a", "after index")).toBe(true);
+    expect(displayName(getAnalysis("a")!)).toBe("after index");
+    renameAnalysis("a", "   ");
+    expect(getAnalysis("a")?.name).toBeUndefined();
+    expect(displayName(getAnalysis("a")!)).toBe("Seq Scan on orders · 12.5 ms");
+    expect(renameAnalysis("missing", "x")).toBe(false);
   });
 });

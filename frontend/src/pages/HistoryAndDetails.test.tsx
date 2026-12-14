@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { mockFetchJson, renderApp } from "../test/renderApp";
 import { SAMPLE_ANALYSIS } from "../test/sampleAnalysis";
 import { loadHistory, saveAnalysis } from "../lib/history";
@@ -29,6 +29,33 @@ describe("HistoryPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /delete analysis/i }));
     expect(loadHistory()).toEqual([]);
     expect(screen.getByText(/no analyses yet/i)).toBeInTheDocument();
+  });
+});
+
+describe("Naming", () => {
+  it("renames an analysis in history and shows the name on its details page", () => {
+    mockFetchJson(200, HEALTH);
+    saveAnalysis(SAMPLE_ANALYSIS);
+    renderApp("/app/history");
+
+    fireEvent.click(screen.getByRole("button", { name: /rename analysis hash join/i }));
+    fireEvent.change(screen.getByLabelText("New name"), { target: { value: "pending orders, before index" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save name" }));
+
+    const list = screen.getByRole("list", { name: /saved analyses/i });
+    expect(within(list).getByText("pending orders, before index")).toBeInTheDocument();
+    expect(list).toHaveTextContent("Hash Join · orders · 42.5 ms"); // the automatic name stays as a hint
+    expect(loadHistory()[0]?.name).toBe("pending orders, before index");
+  });
+
+  it("cancels renaming with Escape", () => {
+    mockFetchJson(200, HEALTH);
+    saveAnalysis(SAMPLE_ANALYSIS);
+    renderApp("/app/history");
+    fireEvent.click(screen.getByRole("button", { name: /rename analysis/i }));
+    fireEvent.keyDown(screen.getByLabelText("New name"), { key: "Escape" });
+    expect(screen.queryByLabelText("New name")).not.toBeInTheDocument();
+    expect(loadHistory()[0]?.name).toBeUndefined();
   });
 });
 
