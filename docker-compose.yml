@@ -26,6 +26,15 @@ services:
       DBLENS_DB_USER: ${DBLENS_DB_USER:-dblens}
       DBLENS_DB_PASSWORD: ${DBLENS_DB_PASSWORD:-dblens}
       DBLENS_CORS_ALLOWED_ORIGINS: ""
+      # Optional free AI demo. Put the key in .env (git-ignored), never in this file.
+      DBLENS_DEMO_LLM_PROVIDER: ${DBLENS_DEMO_LLM_PROVIDER:-GROQ}
+      DBLENS_DEMO_LLM_MODEL: ${DBLENS_DEMO_LLM_MODEL:-}
+      DBLENS_DEMO_LLM_KEY: ${DBLENS_DEMO_LLM_KEY:-}
+      # Local self-hosting: allow Ollama on your machine (reachable as host.docker.internal).
+      # Never enable this on a public deployment.
+      DBLENS_AI_ALLOW_CUSTOM_ENDPOINTS: ${DBLENS_AI_ALLOW_CUSTOM_ENDPOINTS:-true}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       postgres:
         condition: service_healthy

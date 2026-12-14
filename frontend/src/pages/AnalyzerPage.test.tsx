@@ -167,6 +167,7 @@ describe("AnalyzerPage", () => {
     const rec = screen.getByTestId("recommendation");
     expect(rec).toHaveTextContent("CREATE INDEX CONCURRENTLY idx_orders_status ON orders (status);");
     expect(within(rec).getByRole("button", { name: /copy sql/i })).toBeInTheDocument();
+    expect(within(rec).getByRole("button", { name: /explain this recommendation with ai/i })).toBeInTheDocument();
     expect(screen.getByText(/never runs these statements/i)).toBeInTheDocument();
   });
 

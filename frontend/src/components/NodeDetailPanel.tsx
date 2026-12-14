@@ -4,15 +4,19 @@ import type { Finding, NodeStats, PlanNode } from "../api/plans";
 import { formatMs, formatNumber, totalRows } from "../lib/format";
 import { describeNode } from "../lib/plan";
 import SeverityBadge from "./SeverityBadge";
+import ExplainAction from "./ExplainAction";
 
 const NA = <span className="text-slate-600">not available</span>;
 
 /** Everything known about one plan operation. Missing values say so instead of showing zero. */
-export default function NodeDetailPanel({ node, stats, findings = [], className = "" }: {
+export default function NodeDetailPanel({ node, stats, findings = [], className = "", planInput, nodeLabels }: {
   node?: PlanNode;
   stats?: NodeStats;
   findings?: Finding[];
   className?: string;
+  /** Original plan text; enables the optional "Explain with AI" action. */
+  planInput?: string;
+  nodeLabels?: Record<string, string>;
 }) {
   if (!node) {
     return (
@@ -39,6 +43,17 @@ export default function NodeDetailPanel({ node, stats, findings = [], className 
           {node.strategy && ` · ${node.strategy}`}
         </p>
       </div>
+
+      {planInput !== undefined && (
+        <ExplainAction
+          key={node.id}
+          compact
+          planInput={planInput}
+          scope={{ type: "NODE", nodeId: node.id }}
+          label="Explain this operation with AI"
+          nodeLabels={nodeLabels}
+        />
+      )}
 
       {nodeFindings.length > 0 && (
         <ul className="space-y-1.5">

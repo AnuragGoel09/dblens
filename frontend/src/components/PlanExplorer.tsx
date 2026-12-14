@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { AnalysisResponse } from "../api/plans";
-import { allNodes } from "../lib/plan";
+import { allNodes, describeNode } from "../lib/plan";
 import PlanGraphView from "./graph/PlanGraphView";
 import NodeDetailPanel from "./NodeDetailPanel";
 
@@ -13,16 +13,21 @@ export default function PlanExplorer({
   graphClassName = "h-[520px]",
   panelClassName = "max-h-[520px]",
   initialSelection,
+  planInput,
 }: {
   analysis: AnalysisResponse;
   graphClassName?: string;
   panelClassName?: string;
   initialSelection?: string;
+  /** Original plan text, for optional AI explanations of the selected operation. */
+  planInput?: string;
 }) {
   const [selectedId, setSelectedId] = useState<string | undefined>(
     initialSelection ?? analysis.findings.find((f) => f.nodeIds.length > 0)?.nodeIds[0],
   );
-  const selected = selectedId ? allNodes(analysis.plan).find((n) => n.id === selectedId) : undefined;
+  const nodes = allNodes(analysis.plan);
+  const selected = selectedId ? nodes.find((n) => n.id === selectedId) : undefined;
+  const nodeLabels = Object.fromEntries(nodes.map((n) => [n.id, describeNode(n)]));
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -39,6 +44,8 @@ export default function PlanExplorer({
         stats={selected ? analysis.nodeStats?.[selected.id] : undefined}
         findings={analysis.findings}
         className={panelClassName}
+        planInput={planInput}
+        nodeLabels={nodeLabels}
       />
     </div>
   );

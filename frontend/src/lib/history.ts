@@ -21,6 +21,8 @@ export interface HistoryEntry {
   findingCount: number;
   worstSeverity?: Severity;
   analysis: AnalysisResponse;
+  /** The plan as pasted, so AI explanations can be requested later (the server re-analyzes it). */
+  planInput?: string;
 }
 
 export function loadHistory(): HistoryEntry[] {
@@ -39,7 +41,7 @@ export function getAnalysis(id: string): HistoryEntry | undefined {
 }
 
 /** Saves an analysis at the top of the history. Returns false if it could not be stored. */
-export function saveAnalysis(analysis: AnalysisResponse, now: Date = new Date()): boolean {
+export function saveAnalysis(analysis: AnalysisResponse, now: Date = new Date(), planInput?: string): boolean {
   const entry: HistoryEntry = {
     id: analysis.analysisId,
     createdAt: now.toISOString(),
@@ -49,6 +51,7 @@ export function saveAnalysis(analysis: AnalysisResponse, now: Date = new Date())
     findingCount: analysis.findings.length,
     worstSeverity: worst(analysis.findings.map((f) => f.severity)),
     analysis,
+    planInput,
   };
   let entries = [entry, ...loadHistory().filter((e) => e.id !== entry.id)].slice(0, MAX_ENTRIES);
   // Drop the oldest entries until the history fits; a single oversized analysis is not stored.

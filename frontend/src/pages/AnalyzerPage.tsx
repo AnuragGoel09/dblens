@@ -23,6 +23,7 @@ import RecommendationsPanel from "../components/RecommendationsPanel";
 import { allNodes, describeNode, severityByNode } from "../lib/plan";
 import { saveAnalysis } from "../lib/history";
 import PlanExplorer from "../components/PlanExplorer";
+import ExplainAction from "../components/ExplainAction";
 import { checkJson } from "../lib/checkJson";
 import { formatMs, formatNumber } from "../lib/format";
 import { useAnalyzePlan, type AnalysisResponse } from "../api/plans";
@@ -40,6 +41,8 @@ export default function AnalyzerPage() {
   const [input, setInput] = useState("");
   const state = useMemo(() => checkJson(input), [input]);
   const analysis = useAnalyzePlan();
+  // The text that produced the current result (the editor may have changed since).
+  const [analyzedInput, setAnalyzedInput] = useState<string>();
 
   const result = analysis.data;
   const error = analysis.error;
@@ -86,7 +89,14 @@ export default function AnalyzerPage() {
             type="button"
             className="btn-primary"
             disabled={state.kind === "empty" || analysis.isPending}
-            onClick={() => analysis.mutate(input, { onSuccess: (data) => void saveAnalysis(data) })}
+            onClick={() =>
+              analysis.mutate(input, {
+                onSuccess: (data) => {
+                  setAnalyzedInput(input);
+                  saveAnalysis(data, new Date(), input);
+                },
+              })
+            }
           >
             <Sparkles className="h-4 w-4" aria-hidden="true" />
             {analysis.isPending ? "Analyzing…" : "Analyze"}
@@ -141,7 +151,7 @@ export default function AnalyzerPage() {
               <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" /> Open full view
             </Link>
           </div>
-          <PlanExplorer key={result.analysisId} analysis={result} />
+          <PlanExplorer key={result.analysisId} analysis={result} planInput={analyzedInput} />
           <p className="mt-2 text-xs text-slate-500">
             Colour shows the share of execution time spent in each operation itself (or of planner cost for
             estimate-only plans). Arrows show rows flowing up to the operation that uses them; thicker means more rows.
@@ -162,8 +172,9 @@ export default function AnalyzerPage() {
             <FindingsPanel
               findings={result.findings}
               nodeLabels={Object.fromEntries(allNodes(result.plan).map((n) => [n.id, describeNode(n)]))}
+              planInput={analyzedInput}
             />
-            <RecommendationsPanel recommendations={result.recommendations} />
+            <RecommendationsPanel recommendations={result.recommendations} planInput={analyzedInput} />
           </>
         ) : (
           <>
@@ -181,13 +192,27 @@ export default function AnalyzerPage() {
         )}
       </div>
 
-      <Placeholder
-        className="mt-6"
-        icon={Bot}
-        title="AI analysis (optional)"
-        description="Plain-language explanations grounded in the analyzer's findings, using your own API key or a local Ollama model."
-        milestone="PR 5 · AI explanation"
-      />
+      <section className="card mt-6 space-y-3 p-4" aria-labelledby="ai-heading">
+        <div className="flex items-center gap-2">
+          <Bot className="h-4 w-4 text-accent-purple" aria-hidden="true" />
+          <h2 id="ai-heading" className="text-sm font-medium text-slate-200">AI analysis (optional)</h2>
+        </div>
+        {result ? (
+          <ExplainAction
+            key={result.analysisId}
+            planInput={analyzedInput}
+            scope={{ type: "PLAN" }}
+            label="Explain this plan with AI"
+            nodeLabels={Object.fromEntries(allNodes(result.plan).map((n) => [n.id, describeNode(n)]))}
+            allowQuestion
+          />
+        ) : (
+          <p className="text-sm text-slate-500">
+            Analyze a plan, then get a plain-language explanation grounded in its numbers and findings. Uses the free demo,
+            your own API key, or Ollama on your computer (see Settings).
+          </p>
+        )}
+      </section>
     </>
   );
 }

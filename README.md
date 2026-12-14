@@ -6,15 +6,15 @@ DBLens is a free, open-source tool that helps backend developers understand, vis
 PostgreSQL queries using execution-plan analysis, with optional AI-powered explanations.
 
 > **Status: early development.** Paste a PostgreSQL JSON plan and DBLens shows its full structure with real
-> timings, rows, costs and buffers, plus evidence-backed findings and conservative index suggestions. No AI
-> involved. See the [roadmap](#roadmap).
+> timings, rows, costs and buffers, evidence-backed findings, conservative index suggestions, an interactive graph,
+> and optional AI explanations checked against the plan's own numbers. See the [roadmap](#roadmap).
 
 ## Principles
 
 - **Free, no sign-up, no database connection.** Paste `EXPLAIN (FORMAT JSON)` output; that's all.
 - **Never executes SQL**, neither your queries nor generated recommendations.
 - **Deterministic first.** Core analysis is rule-based and works without any AI key. AI is an optional layer that
-  must separate observed facts from hypotheses.
+  separates facts from hypotheses, and every number it states is checked against the plan.
 - **No invented numbers.** Metrics missing from your plan are shown as unavailable, never guessed.
 - **Private by default.** Plans are analyzed in memory and not stored. Sharing requires explicit consent.
 
@@ -65,6 +65,9 @@ To run the backend against the Compose database, publish its port first by uncom
 | `DBLENS_MAX_JSON_DEPTH` | `1000` | Deepest accepted JSON nesting |
 | `DBLENS_MAX_PLAN_NODES` | `20000` | Most nodes accepted in one plan |
 | `DBLENS_CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Browser origins allowed to call the API directly |
+| `DBLENS_DEMO_LLM_PROVIDER` / `_MODEL` / `_KEY` | `GROQ` / none / none | Optional free AI demo on your key (see docs/AI.md) |
+| `DBLENS_DEMO_PER_CLIENT_DAILY` / `_GLOBAL_DAILY` | `5` / `300` | Demo limits |
+| `DBLENS_AI_ALLOW_CUSTOM_ENDPOINTS` | `false` (`true` in Compose) | Let the server call Ollama/custom URLs; self-hosting only |
 
 ## Using it
 
@@ -78,6 +81,9 @@ To run the backend against the Compose database, publish its port first by uncom
    runs any SQL.
 4. Explore the interactive graph: zoom, pan, collapse subtrees and click an operation for its full details.
    **Open full view** for large plans. Recent analyses are kept in **Plan History**, in this browser only.
+5. Optional: **Explain with AI** for the plan, an operation or a finding, using the free demo (if the server offers
+   it), your own Groq/Gemini/OpenAI key, or Ollama on your computer. Names are anonymized before sending by
+   default. See [docs/AI.md](docs/AI.md).
 
 API example:
 
@@ -99,8 +105,9 @@ each decision.
 | 1 | Project foundation: Spring Boot, React, Compose, health endpoint, CI | Done |
 | 2 | PostgreSQL JSON plan parser with real fixtures, analyze endpoint | Done |
 | 3 | Deterministic analyzer and index recommendations | Done |
-| 4 | Interactive plan visualization (React Flow), local history | In review |
-| 5 | Optional AI explanations (OpenAI-compatible, Gemini, Ollama; BYOK) | Planned |
+| 4 | Interactive plan visualization (React Flow), local history | Done |
+| 5 | Optional grounded AI explanations (Groq, Gemini, OpenAI, Ollama; demo or own key) | In review |
+| 5b | AI evaluation scorecard, tool-calling "ask the plan" agent | Planned |
 | 6 | Before/after plan comparison | Planned |
 | 7 | Public release: docs, export, sharing, security review, deployment | Planned |
 | 8 | CLI, MCP server, agent integrations | After the core is stable |

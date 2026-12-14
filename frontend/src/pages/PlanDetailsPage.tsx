@@ -49,6 +49,7 @@ export default function PlanDetailsPage() {
       />
       <PlanExplorer
         analysis={analysis}
+        planInput={entry.planInput}
         graphClassName="h-[calc(100vh-14rem)] min-h-[420px]"
         panelClassName="max-h-[calc(100vh-14rem)]"
       />
@@ -56,8 +57,9 @@ export default function PlanDetailsPage() {
         <FindingsPanel
           findings={analysis.findings}
           nodeLabels={Object.fromEntries(allNodes(analysis.plan).map((n) => [n.id, describeNode(n)]))}
+          planInput={entry.planInput}
         />
-        <RecommendationsPanel recommendations={analysis.recommendations} />
+        <RecommendationsPanel recommendations={analysis.recommendations} planInput={entry.planInput} />
       </div>
     </>
   );

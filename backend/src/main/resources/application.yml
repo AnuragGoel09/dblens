@@ -32,6 +32,21 @@ dblens:
   max-plan-nodes: ${DBLENS_MAX_PLAN_NODES:20000}
   cors-allowed-origins: ${DBLENS_CORS_ALLOWED_ORIGINS:http://localhost:5173}
 
+  ai:
+    request-timeout: ${DBLENS_AI_TIMEOUT:60s}
+    # Let the server call Ollama or custom endpoints. Only for self-hosting: on a public server this
+    # would let users make the server request arbitrary URLs.
+    allow-custom-endpoints: ${DBLENS_AI_ALLOW_CUSTOM_ENDPOINTS:false}
+    demo:
+      # Free AI demo on the operator's key. Offered only when provider, model and key are all set.
+      provider: ${DBLENS_DEMO_LLM_PROVIDER:GROQ}
+      base-url: ${DBLENS_DEMO_LLM_BASE_URL:}
+      model: ${DBLENS_DEMO_LLM_MODEL:}
+      api-key: ${DBLENS_DEMO_LLM_KEY:}
+      per-client-daily: ${DBLENS_DEMO_PER_CLIENT_DAILY:5}
+      global-daily: ${DBLENS_DEMO_GLOBAL_DAILY:300}
+      trust-forwarded-for: ${DBLENS_DEMO_TRUST_FORWARDED_FOR:false}
+
 logging:
   level:
     root: INFO

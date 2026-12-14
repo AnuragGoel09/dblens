@@ -1,8 +1,13 @@
 import { useState } from "react";
 import { Check, Copy, Lightbulb } from "lucide-react";
 import type { IndexRecommendation } from "../api/plans";
+import ExplainAction from "./ExplainAction";
 
-export default function RecommendationsPanel({ recommendations }: { recommendations: IndexRecommendation[] }) {
+export default function RecommendationsPanel({ recommendations, planInput }: {
+  recommendations: IndexRecommendation[];
+  /** Original plan text; enables the optional "Explain with AI" action per recommendation. */
+  planInput?: string;
+}) {
   return (
     <section className="card p-4" aria-labelledby="recommendations-heading">
       <div className="mb-3 flex items-center gap-2">
@@ -18,7 +23,7 @@ export default function RecommendationsPanel({ recommendations }: { recommendati
         </p>
       ) : (
         <ul className="space-y-4">
-          {recommendations.map((r) => (
+          {recommendations.map((r, index) => (
             <li key={r.id} className="space-y-2 text-sm text-slate-300" data-testid="recommendation">
               <SqlBlock sql={r.sql} />
               <p>{r.rationale}</p>
@@ -32,6 +37,14 @@ export default function RecommendationsPanel({ recommendations }: { recommendati
                 ))}
               </ul>
               <p className="text-xs text-slate-500">Confidence: {r.confidence.toLowerCase()}</p>
+              {planInput !== undefined && (
+                <ExplainAction
+                  compact
+                  planInput={planInput}
+                  scope={{ type: "RECOMMENDATION", recommendationIndex: index }}
+                  label="Explain this recommendation with AI"
+                />
+              )}
             </li>
           ))}
         </ul>

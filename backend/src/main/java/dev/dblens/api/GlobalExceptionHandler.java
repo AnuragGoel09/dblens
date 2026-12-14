@@ -1,6 +1,7 @@
 package dev.dblens.api;
 
 import com.fasterxml.jackson.core.exc.StreamConstraintsException;
+import dev.dblens.explain.llm.LlmException;
 import dev.dblens.plan.parser.PlanParseException;
 import java.util.List;
 import org.slf4j.Logger;
@@ -43,6 +44,38 @@ public class GlobalExceptionHandler {
             problem.setProperty("path", e.path());
         }
         return problem;
+    }
+
+    /** AI provider failures. Messages come from LlmException and never contain keys, prompts or provider bodies. */
+    @ExceptionHandler(LlmException.class)
+    ProblemDetail handleLlm(LlmException e) {
+        HttpStatus status = switch (e.kind()) {
+            case CONFIGURATION, AUTHENTICATION -> HttpStatus.BAD_REQUEST;
+            case RATE_LIMITED -> HttpStatus.TOO_MANY_REQUESTS;
+            case TIMEOUT -> HttpStatus.GATEWAY_TIMEOUT;
+            case UNAVAILABLE, BAD_RESPONSE -> HttpStatus.BAD_GATEWAY;
+        };
+        String code = switch (e.kind()) {
+            case CONFIGURATION -> "AI_CONFIGURATION";
+            case AUTHENTICATION -> "AI_AUTHENTICATION";
+            case RATE_LIMITED -> "AI_RATE_LIMITED";
+            case TIMEOUT -> "AI_TIMEOUT";
+            case UNAVAILABLE, BAD_RESPONSE -> "AI_PROVIDER_ERROR";
+        };
+        ProblemDetail problem = ApiProblems.of(status, code, "AI request failed", e.getMessage());
+        problem.setProperty("reason", e.kind().name());
+        return problem;
+    }
+
+    @ExceptionHandler(AiController.DemoLimitException.class)
+    ProblemDetail handleDemoLimit(AiController.DemoLimitException e) {
+        return ApiProblems.of(HttpStatus.TOO_MANY_REQUESTS, "DEMO_LIMIT_REACHED", "Free AI limit reached", e.getMessage());
+    }
+
+    /** Invalid input detected by the domain (unknown node, finding index, overlong question). */
+    @ExceptionHandler(IllegalArgumentException.class)
+    ProblemDetail handleIllegalArgument(IllegalArgumentException e) {
+        return ApiProblems.of(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Invalid request", e.getMessage());
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

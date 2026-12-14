@@ -14,13 +14,14 @@ import com.tngtech.archunit.lang.ArchRule;
 @AnalyzeClasses(packages = "dev.dblens", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
 
-    private static final String[] DOMAIN = {"dev.dblens.plan..", "dev.dblens.analysis..", "dev.dblens.recommendation.."};
+    private static final String[] DOMAIN = {
+        "dev.dblens.plan..", "dev.dblens.analysis..", "dev.dblens.recommendation..", "dev.dblens.explain.."};
 
     @ArchTest
     static final ArchRule domainDoesNotDependOnSpring = noClasses()
             .that().resideInAnyPackage(DOMAIN)
             .should().dependOnClassesThat().resideInAnyPackage("org.springframework..", "jakarta..")
-            .because("the parser, analyzer and advisor must be usable and testable without Spring");
+            .because("the parser, analyzer, advisor and explanation engine must be usable and testable without Spring");
 
     @ArchTest
     static final ArchRule domainDoesNotDependOnWebLayer = noClasses()
@@ -39,4 +40,10 @@ class ArchitectureTest {
             .that().resideInAnyPackage("dev.dblens.analysis..")
             .should().dependOnClassesThat().resideInAnyPackage("dev.dblens.recommendation..")
             .because("recommendations are built from findings, not the other way round");
+
+    @ArchTest
+    static final ArchRule deterministicAnalysisDoesNotDependOnAi = noClasses()
+            .that().resideInAnyPackage("dev.dblens.plan..", "dev.dblens.analysis..", "dev.dblens.recommendation..")
+            .should().dependOnClassesThat().resideInAnyPackage("dev.dblens.explain..")
+            .because("core analysis must work without any AI provider");
 }

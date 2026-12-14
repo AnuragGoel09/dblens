@@ -1,16 +1,19 @@
 import { CheckCircle2, ListChecks } from "lucide-react";
 import type { Finding } from "../api/plans";
 import SeverityBadge from "./SeverityBadge";
+import ExplainAction from "./ExplainAction";
 
 function formatValue(value: Finding["evidence"][number]["value"]): string {
   if (typeof value === "number") return value.toLocaleString("en-US", { maximumFractionDigits: 3 });
   return String(value);
 }
 
-export default function FindingsPanel({ findings, nodeLabels }: {
+export default function FindingsPanel({ findings, nodeLabels, planInput }: {
   findings: Finding[];
   /** Short label per node id, e.g. "Seq Scan on orders". */
   nodeLabels: Record<string, string>;
+  /** Original plan text; enables the optional "Explain with AI" action per finding. */
+  planInput?: string;
 }) {
   return (
     <section className="card p-4" aria-labelledby="findings-heading">
@@ -65,6 +68,15 @@ export default function FindingsPanel({ findings, nodeLabels }: {
                   <p className="text-xs text-slate-500">
                     Confidence: {f.confidence.toLowerCase()} · rule <code>{f.ruleId}</code>
                   </p>
+                  {planInput !== undefined && (
+                    <ExplainAction
+                      compact
+                      planInput={planInput}
+                      scope={{ type: "FINDING", findingIndex: i }}
+                      label="Explain this finding with AI"
+                      nodeLabels={nodeLabels}
+                    />
+                  )}
                 </div>
               </details>
             </li>

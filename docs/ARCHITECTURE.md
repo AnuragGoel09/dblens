@@ -1,7 +1,7 @@
 # DBLens — Architecture
 
-Status: PR 1 (foundation), PR 2 (plan parser), PR 3 (deterministic analyzer and index recommendations) and
-PR 4 (interactive visualization) implemented. Later PRs are marked with their milestone.
+Status: PR 1 (foundation), PR 2 (plan parser), PR 3 (deterministic analyzer and index recommendations),
+PR 4 (interactive visualization) and PR 5 (optional AI explanations) implemented. Later PRs are marked with their milestone.
 
 ## 1. Proposed architecture
 
@@ -47,7 +47,7 @@ database, started together with Docker Compose.
 | `analysis` | Rule-based findings (severity, confidence, evidence, suggested investigation, limitations) and per-node self time | **no** | 3 ✅ |
 | `recommendation` | Conservative index recommendations from simple AND conditions; SQL is text only, never executed | **no** | 3 ✅ |
 | `comparison` | Before/after metrics and structural diff | **no** | 6 |
-| `explain` | `LlmProvider` interface + OpenAI-compatible, Gemini, Ollama adapters; grounded prompts built from analyzer output | adapters only | 5 |
+| `explain` | OpenAI-compatible provider layer (Groq, Gemini, OpenAI, Ollama), anonymizer, grounded context and prompt, number verifier. See docs/AI.md | **no** (JDK HTTP client) | 5 ✅ |
 | `report` | JSON/Markdown export, opt-in shared reports, retention job | yes | 7 |
 
 ### Plan model (implemented in PR 2)
@@ -152,7 +152,8 @@ Base path `/api/v1`. JSON in and out. Request bodies are limited to 2 MiB, JSON 
 | `GET /health` | Service and database status | 200 `{status:"UP", version, database:{status:"UP"}}`; 503 if the database is down | — | 1 |
 | `POST /plans/analyze` | Parse and analyze one plan. `plan` is the JSON or the raw pasted text. Optional `query` text is never executed | 200 `AnalysisResponse` | 400 `VALIDATION_ERROR`/`MALFORMED_JSON`, 413 `PAYLOAD_TOO_LARGE`, 422 `UNPARSEABLE_PLAN` with `reason` (EMPTY_INPUT, MALFORMED_JSON, NOT_A_PLAN, MULTIPLE_PLANS, INVALID_FIELD, TOO_LARGE) and `path` | 2–3 ✅ |
 | `POST /plans/compare` | Compare `before` and `after` plans | 200 `ComparisonResponse` | as above | 6 |
-| `POST /plans/explain` | LLM explanation of an analysis the client sends back (stateless) | 200 `{explanation, facts[], hypotheses[], provider}` | 400, 422, 502 `LLM_PROVIDER_ERROR`, 504 `LLM_TIMEOUT` | 5 |
+| `POST /plans/explain` (+ `/prepare`, `/complete`) | AI explanation of a plan, node or finding; the server re-analyzes the plan sent | 200 `{summary, facts[], hypotheses[], nextSteps[], verification, provider, model}` | 400 `AI_CONFIGURATION`/`AI_AUTHENTICATION`/`INVALID_REQUEST`, 429 `AI_RATE_LIMITED`/`DEMO_LIMIT_REACHED`, 502 `AI_PROVIDER_ERROR`, 504 `AI_TIMEOUT` | 5 ✅ |
+| `GET /ai/status`, `POST /ai/models` | Demo availability and allowance; a provider's current models | 200 | 400 | 5 ✅ |
 | `POST /reports` | Share a report; body must contain `"consent": true` | 201 `{id, url, deleteToken, expiresAt}` | 400, 413 | 7 |
 | `GET /reports/{id}` | Fetch a shared report | 200 report | 404 | 7 |
 | `DELETE /reports/{id}` | Delete with `X-Delete-Token` header | 204 | 403, 404 | 7 |
@@ -201,7 +202,7 @@ Routes (React Router):
 | `/app/plans/:analysisId` | Execution Plan Details | Full-height graph and node inspector, findings and recommendations, loaded from browser history (PR 4) |
 | `/app/compare` | Plan Comparison | Two inputs, metric deltas, structural diff, Recharts charts (PR 6) |
 | `/app/history` | Analysis History | Last 20 analyses stored in this browser only (localStorage), with open, delete and clear all (PR 4) |
-| `/app/settings` | Settings | LLM provider, BYOK key (session only), model, Ollama URL |
+| `/app/settings` | Settings | AI mode (free demo, own key kept in the tab only, local Ollama), provider, model list, anonymize toggle (PR 5) |
 | `/docs` | About / Documentation | Input format, how to capture EXPLAIN JSON, limitations, security model |
 
 App pages share a layout with the sidebar: Home, Query Analyzer, Plan History, Compare Plans, Settings, About.
@@ -213,8 +214,8 @@ image is available.)
 
 ## 6. Deferred and out of scope
 
-AI functionality (explanations, follow-up questions, rewrite suggestions) is PR 5 and always optional. The
-deterministic analyzer's structured findings are designed to become the LLM's grounded context. The full list
+AI explanations (PR 5) are optional and grounded in the deterministic findings; see docs/AI.md. The evaluation
+scorecard and a tool-calling "ask the plan" agent are planned as PR 5b. The full list
 of what PR 3 deliberately leaves out, AI-related and otherwise, is in `docs/pr/PR-03-analyzer.md`.
 
 ## 7. Things deliberately smaller than the full spec
