@@ -38,7 +38,7 @@ Service names are global on Render. If `dblens` or `dblens-api` is taken, Render
 - `dblens` → **Environment** → `VITE_API_BASE_URL` = the backend's URL (then **Manual Deploy**, because
   it's baked into the build);
 - GitHub → **Settings → Secrets and variables → Actions → Variables** → `KEEPALIVE_URL` =
-  `https://<backend>.onrender.com/api/v1/health`.
+  `https://<backend>.onrender.com/api/v1/ping`.
 
 Better: put the real URLs into `render.yaml` and push. Render applies the Blueprint on every push, so values
 changed only in the dashboard are overwritten by the file.
@@ -54,9 +54,11 @@ to check it (enable workflows if GitHub asks).
 GitHub may delay scheduled runs when it's busy, and it pauses scheduled workflows in a public repository
 after 60 days without commits. A second free pinger covers both:
 
-- **cron-job.org** (free, no card): create a job for `https://dblens-api.onrender.com/api/v1/health`, every
-  10 minutes; or
-- **UptimeRobot** (free): an HTTP monitor on the same URL every 5 minutes, which also gives an uptime page.
+- **cron-job.org** (free, no card): create a job for `https://dblens-api-owus.onrender.com/api/v1/ping`, every
+  10 minutes. Use `/ping`, not `/health`: it answers 204 with no body, and cron-job.org marks jobs whose
+  responses are too big as "Failed (output too large)"; or
+- **UptimeRobot** (free): an HTTP monitor on the same `/ping` URL every 5 minutes, which also gives an uptime
+  page.
 
 Render's free plan includes 750 instance hours a month per workspace. One service kept awake uses up to
 744 hours in a 31-day month, so keep only this one free web service running in the workspace.

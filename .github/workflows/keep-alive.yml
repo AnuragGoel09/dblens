@@ -1,9 +1,10 @@
 # Keeps the free Render backend awake so visitors never hit a cold start: Render spins a free web service
-# down after 15 minutes without traffic, so this pings the health endpoint every 10 minutes.
+# down after 15 minutes without traffic, so this pings /api/v1/ping (204, no body) about every 10 minutes.
 #
-# Set the repository variable KEEPALIVE_URL (Settings → Secrets and variables → Actions → Variables) if
-# your backend URL differs from the default. GitHub may delay scheduled runs at busy times; a second free
-# pinger (cron-job.org or UptimeRobot, see docs/DEPLOY.md) covers those gaps.
+# This is a backup. GitHub runs schedules on a best-effort basis: runs can be late or skipped, and a new
+# schedule sometimes only starts after the file changes again. Use cron-job.org or UptimeRobot as the main
+# pinger (docs/DEPLOY.md). Set the repository variable KEEPALIVE_URL (Settings → Secrets and variables →
+# Actions → Variables) if your backend URL differs from the default.
 name: Keep demo awake
 
 on:
@@ -23,14 +24,14 @@ jobs:
     steps:
       - name: Ping the backend
         env:
-          URL: ${{ vars.KEEPALIVE_URL || 'https://dblens-api-owus.onrender.com/api/v1/health' }}
+          URL: ${{ vars.KEEPALIVE_URL || 'https://dblens-api-owus.onrender.com/api/v1/ping' }}
         run: |
           # A sleeping service takes about a minute to wake, so allow time and retry.
           for attempt in 1 2 3; do
             code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 90 "$URL" || true)
             echo "Attempt $attempt: HTTP $code"
-            if [ "$code" = "200" ]; then exit 0; fi
+            if [ "$code" = "204" ] || [ "$code" = "200" ]; then exit 0; fi
             sleep 15
           done
-          echo "::warning::The backend did not answer 200 after 3 attempts"
+          echo "::warning::The backend did not answer after 3 attempts"
           exit 1

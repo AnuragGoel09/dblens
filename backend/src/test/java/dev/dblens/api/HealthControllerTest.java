@@ -68,6 +68,14 @@ class HealthControllerTest {
     }
 
     @Test
+    void pingAnswersWithNoContentAndDoesNoOtherWork() throws Exception {
+        mvc.perform(get("/api/v1/ping"))
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""));
+        org.mockito.Mockito.verifyNoInteractions(healthService);
+    }
+
+    @Test
     void unsupportedMethodReturnsProblemDetailWithoutStackTrace() throws Exception {
         mvc.perform(post("/api/v1/health"))
                 .andExpect(status().isMethodNotAllowed())

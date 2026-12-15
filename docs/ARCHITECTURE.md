@@ -156,6 +156,7 @@ Base path `/api/v1`. JSON in and out. Request bodies are limited to 2 MiB, JSON 
 | `GET /health` | Service and database status | 200 `{status:"UP", version, database:{status:"UP"}}`; 503 if the database is down | — | 1 |
 | `POST /plans/analyze` | Parse and analyze one plan. `plan` is the JSON or the raw pasted text. Optional `query` text is never executed | 200 `AnalysisResponse` | 400 `VALIDATION_ERROR`/`MALFORMED_JSON`, 413 `PAYLOAD_TOO_LARGE`, 422 `UNPARSEABLE_PLAN` with `reason` (EMPTY_INPUT, MALFORMED_JSON, NOT_A_PLAN, MULTIPLE_PLANS, INVALID_FIELD, TOO_LARGE) and `path` | 2–3 ✅ |
 | `POST /plans/compare` | Analyze and compare `before` and `after` plans of the same query | 200 `{before: AnalysisResponse, after: AnalysisResponse, comparison: {verdict, verdictBasis, headline, metrics[], nodeChanges[], matches[], findings, warnings[]}}` | 400 `VALIDATION_ERROR`; 422 `UNPARSEABLE_PLAN` naming the side | 6 ✅ |
+| `GET /ping` | Keep-alive for pingers: no body, no work | 204 | — | 7 ✅ |
 | `POST /plans/report` | Markdown report of an analysis `{plan, title?, anonymize?}` | 200 `text/markdown` | as `/plans/analyze` | 7 ✅ |
 | `POST /plans/compare/report` | Markdown report of a comparison `{before, after, title?, anonymize?}` | 200 `text/markdown` | as `/plans/compare` | 7 ✅ |
 | `POST /plans/compare/explain` (+ `/prepare`, `/complete`) | AI summary of the change, grounded in the comparison; ids `b…`/`a…` | 200 explanation | as `/plans/explain` | 6 ✅ |

@@ -30,4 +30,13 @@ public class HealthController {
                 : HttpStatus.SERVICE_UNAVAILABLE;
         return ResponseEntity.status(status).body(report);
     }
+
+    /**
+     * For keep-alive pingers (e.g. cron-job.org, which rejects large responses): 204 with no body, and no
+     * other work. Any request keeps a free Render instance awake.
+     */
+    @GetMapping("/ping")
+    public ResponseEntity<Void> ping() {
+        return ResponseEntity.noContent().build();
+    }
 }
