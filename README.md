@@ -107,6 +107,8 @@ curl -s localhost:8080/api/v1/plans/analyze -H 'Content-Type: application/json' 
 
 ## Deploying
 
+**Live demo: https://dblens-mghd.onrender.com**
+
 DBLens deploys for free on Render with the included Blueprint (`render.yaml`): a static frontend and a
 Docker backend without a database, kept awake by a scheduled ping so there are no cold starts. Step by
 step: [docs/DEPLOY.md](docs/DEPLOY.md).

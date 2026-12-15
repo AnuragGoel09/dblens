@@ -12,7 +12,8 @@ browser ──► dblens.onrender.com (static site, React)
 GitHub Actions ─┘ ping every 10 min (.github/workflows/keep-alive.yml)
 ```
 
-Everything is in [`render.yaml`](../render.yaml). DBLens stores nothing on the server, so the backend runs
+The live instance runs at **https://dblens-mghd.onrender.com** (API: `https://dblens-api-owus.onrender.com`;
+Render added the suffixes because the plain names were taken). Everything is in [`render.yaml`](../render.yaml). DBLens stores nothing on the server, so the backend runs
 without a database (profile `nodb`; the health check reports the database as `DISABLED`).
 
 ## 1. Push the repository to GitHub
@@ -38,6 +39,9 @@ Service names are global on Render. If `dblens` or `dblens-api` is taken, Render
   it's baked into the build);
 - GitHub → **Settings → Secrets and variables → Actions → Variables** → `KEEPALIVE_URL` =
   `https://<backend>.onrender.com/api/v1/health`.
+
+Better: put the real URLs into `render.yaml` and push. Render applies the Blueprint on every push, so values
+changed only in the dashboard are overwritten by the file.
 
 ## 3. Keep the backend awake
 

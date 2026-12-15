@@ -22,7 +22,7 @@ jobs:
     steps:
       - name: Ping the backend
         env:
-          URL: ${{ vars.KEEPALIVE_URL || 'https://dblens-api.onrender.com/api/v1/health' }}
+          URL: ${{ vars.KEEPALIVE_URL || 'https://dblens-api-owus.onrender.com/api/v1/health' }}
         run: |
           # A sleeping service takes about a minute to wake, so allow time and retry.
           for attempt in 1 2 3; do

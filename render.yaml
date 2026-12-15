@@ -22,7 +22,7 @@ services:
       - key: JAVA_OPTS
         value: "-XX:MaxRAMPercentage=60 -XX:+UseSerialGC -Xss512k -XX:ReservedCodeCacheSize=48m -XX:MaxMetaspaceSize=128m -XX:+ExitOnOutOfMemoryError"
       - key: DBLENS_CORS_ALLOWED_ORIGINS
-        value: https://dblens.onrender.com
+        value: https://dblens-mghd.onrender.com
       # Smaller limits for a small public instance.
       - key: DBLENS_MAX_REQUEST_BYTES
         value: "1048576"
@@ -56,7 +56,7 @@ services:
       - key: NODE_VERSION
         value: "22"
       - key: VITE_API_BASE_URL
-        value: https://dblens-api.onrender.com
+        value: https://dblens-api-owus.onrender.com
     routes:
       # Single-page app: client-side routes fall back to index.html.
       - type: rewrite
