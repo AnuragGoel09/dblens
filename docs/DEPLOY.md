@@ -45,7 +45,9 @@ changed only in the dashboard are overwritten by the file.
 
 ## 3. Keep the backend awake
 
-The workflow `.github/workflows/keep-alive.yml` pings the health endpoint every 10 minutes. After the
+Use an external pinger as the main keep-alive: GitHub's scheduled workflows are best-effort, and in practice
+the schedule here produced no runs for hours after it was added. The workflow
+`.github/workflows/keep-alive.yml` pings the health endpoint about every 10 minutes as a backup. After the
 first push, open the repository's **Actions** tab, select **Keep demo awake** and click **Run workflow** once
 to check it (enable workflows if GitHub asks).
 

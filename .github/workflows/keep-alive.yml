@@ -8,7 +8,8 @@ name: Keep demo awake
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    # Off the round minutes: GitHub delays or drops many jobs scheduled at :00, :10, :20...
+    - cron: "4,14,24,34,44,54 * * * *"
   workflow_dispatch:
 
 permissions: {}
