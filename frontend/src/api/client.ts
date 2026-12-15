@@ -48,6 +48,21 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   return body as T;
 }
 
+/** Like {@link apiFetch} for endpoints that answer with text (e.g. Markdown reports). Errors are Problem Details. */
+export async function apiFetchText(path: string, init?: RequestInit): Promise<string> {
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...init,
+    headers: { Accept: "text/markdown, application/problem+json", ...init?.headers },
+  });
+  const text = await response.text();
+  if (!response.ok) {
+    const body = text ? safeParse(text) : undefined;
+    const problem = body && typeof body === "object" ? (body as Partial<ApiProblem>) : ({} as Partial<ApiProblem>);
+    throw new ApiError({ ...problem, status: response.status }, body);
+  }
+  return text;
+}
+
 function safeParse(text: string): unknown {
   try {
     return JSON.parse(text);

@@ -86,7 +86,9 @@ To run the backend against the Compose database, publish its port first by uncom
 5. **Compare Plans**: paste the plan before and after a change (or pick from history, or load one of the real
    examples) to see the verdict, metric changes with noise thresholds, which operations changed, appeared or
    disappeared, and which findings were resolved or introduced, with both graphs side by side.
-6. Optional AI, using the free demo (if the server offers it), your own Groq/Gemini/OpenAI key, or Ollama on your
+6. **Export**: copy or download any analysis or comparison as a Markdown report for a pull request, issue or
+   ticket (optionally with table, column and index names hidden), or download the full result as JSON.
+7. Optional AI, using the free demo (if the server offers it), your own Groq/Gemini/OpenAI key, or Ollama on your
    computer. Names are anonymized before sending by default, and every number in an answer is checked against the
    plan. See [docs/AI.md](docs/AI.md).
    - **Explain**: the plan, an operation, a finding or an index recommendation in plain language.
@@ -130,7 +132,7 @@ each decision.
 | 5 | Optional grounded AI explanations (Groq, Gemini, OpenAI, Ollama; demo or own key) | Done |
 | 5b | "Ask the plan" tool-calling agent, AI second opinion with column check, evaluation scorecard | Done |
 | 6 | Before/after plan comparison with an AI summary of the change | Done |
-| 7 | Public release: free deployment on Render (keep-alive ping), then export, sharing, security review | In progress |
+| 7 | Public release: free deployment on Render (done), Markdown/JSON export (done), sharing, security review | In progress |
 | 8 | CLI, MCP server, agent integrations | After the core is stable |
 
 ## License

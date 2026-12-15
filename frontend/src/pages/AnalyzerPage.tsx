@@ -22,9 +22,12 @@ import FindingsPanel from "../components/FindingsPanel";
 import RecommendationsPanel from "../components/RecommendationsPanel";
 import { allNodes, describeNode, severityByNode } from "../lib/plan";
 import { renameAnalysis, saveAnalysis } from "../lib/history";
-import { MAX_NAME_LENGTH } from "../lib/planName";
+import { autoName, MAX_NAME_LENGTH } from "../lib/planName";
 import PlanExplorer from "../components/PlanExplorer";
 import AiWorkbench from "../components/AiWorkbench";
+import ExportBar from "../components/ExportBar";
+import { analysisReport } from "../api/report";
+import { fileBase } from "../lib/download";
 import { checkJson } from "../lib/checkJson";
 import { formatMs, formatNumber } from "../lib/format";
 import { useAnalyzePlan, type AnalysisResponse } from "../api/plans";
@@ -151,6 +154,15 @@ export default function AnalyzerPage() {
           icon={ListTree}
           title="Plan structure"
           description="Analyze a plan to see every operation with its estimated and actual rows, time and cost."
+        />
+      )}
+
+      {result && (
+        <ExportBar
+          className="mt-4"
+          getMarkdown={(anonymize) => analysisReport(analyzedInput ?? input, { title: name.trim() || autoName(result), anonymize })}
+          jsonData={{ kind: "analysis", name: name.trim() || autoName(result), analysis: result }}
+          fileBase={fileBase(name.trim() || autoName(result), "analysis")}
         />
       )}
 

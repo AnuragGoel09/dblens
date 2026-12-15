@@ -49,7 +49,7 @@ database, started together with Docker Compose.
 | `comparison` | Before/after metric changes with noise thresholds, operation matching (top-down alignment by kind, then same-table scans), changed/added/removed operations, findings resolved/introduced/persisting, warnings, verdict | **no** | 6 ✅ |
 | `explain` | OpenAI-compatible provider layer with tool calling (Groq, Gemini, OpenAI, Ollama), anonymizer, grounded context and prompt, number verifier; "ask the plan" agent with read-only plan tools; second-opinion review with a column check; leak check. See docs/AI.md | **no** (JDK HTTP client) | 5 ✅, 5b ✅ |
 | `eval` | AI evaluation scorecard over the real fixtures (command-line tool in the same jar) | **no** | 5b ✅ |
-| `report` | JSON/Markdown export, opt-in shared reports, retention job | yes | 7 |
+| `report` | Markdown reports for analyses and comparisons (optionally anonymized); opt-in shared reports and retention later | no (export); yes (sharing) | 7 (export ✅) |
 
 **Deployment (PR 7):** free on Render (`render.yaml`): static frontend plus a Docker backend in profile
 `nodb` (no database, since nothing is stored), kept awake by a scheduled ping. See docs/DEPLOY.md.
@@ -156,6 +156,8 @@ Base path `/api/v1`. JSON in and out. Request bodies are limited to 2 MiB, JSON 
 | `GET /health` | Service and database status | 200 `{status:"UP", version, database:{status:"UP"}}`; 503 if the database is down | — | 1 |
 | `POST /plans/analyze` | Parse and analyze one plan. `plan` is the JSON or the raw pasted text. Optional `query` text is never executed | 200 `AnalysisResponse` | 400 `VALIDATION_ERROR`/`MALFORMED_JSON`, 413 `PAYLOAD_TOO_LARGE`, 422 `UNPARSEABLE_PLAN` with `reason` (EMPTY_INPUT, MALFORMED_JSON, NOT_A_PLAN, MULTIPLE_PLANS, INVALID_FIELD, TOO_LARGE) and `path` | 2–3 ✅ |
 | `POST /plans/compare` | Analyze and compare `before` and `after` plans of the same query | 200 `{before: AnalysisResponse, after: AnalysisResponse, comparison: {verdict, verdictBasis, headline, metrics[], nodeChanges[], matches[], findings, warnings[]}}` | 400 `VALIDATION_ERROR`; 422 `UNPARSEABLE_PLAN` naming the side | 6 ✅ |
+| `POST /plans/report` | Markdown report of an analysis `{plan, title?, anonymize?}` | 200 `text/markdown` | as `/plans/analyze` | 7 ✅ |
+| `POST /plans/compare/report` | Markdown report of a comparison `{before, after, title?, anonymize?}` | 200 `text/markdown` | as `/plans/compare` | 7 ✅ |
 | `POST /plans/compare/explain` (+ `/prepare`, `/complete`) | AI summary of the change, grounded in the comparison; ids `b…`/`a…` | 200 explanation | as `/plans/explain` | 6 ✅ |
 | `POST /plans/explain` (+ `/prepare`, `/complete`) | AI explanation of a plan, node or finding; the server re-analyzes the plan sent | 200 `{summary, facts[], hypotheses[], nextSteps[], verification, provider, model}` | 400 `AI_CONFIGURATION`/`AI_AUTHENTICATION`/`INVALID_REQUEST`, 429 `AI_RATE_LIMITED`/`DEMO_LIMIT_REACHED`, 502 `AI_PROVIDER_ERROR`, 504 `AI_TIMEOUT` | 5 ✅ |
 | `GET /ai/status`, `POST /ai/models` | Demo availability and allowance; a provider's current models | 200 | 400 | 5 ✅ |

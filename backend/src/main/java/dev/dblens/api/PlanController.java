@@ -3,6 +3,10 @@ package dev.dblens.api;
 import dev.dblens.analysis.AnalysisResult;
 import dev.dblens.analysis.PlanAnalyzer;
 import dev.dblens.comparison.PlanComparer;
+import dev.dblens.report.MarkdownReport;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.info.BuildProperties;
+import org.springframework.http.ResponseEntity;
 import dev.dblens.plan.model.ParsedPlan;
 import dev.dblens.plan.parser.PlanParseException;
 import dev.dblens.plan.parser.PlanParser;
@@ -23,12 +27,41 @@ public class PlanController {
     private final PlanAnalyzer analyzer;
     private final IndexAdvisor advisor;
     private final PlanComparer comparer;
+    private final MarkdownReport reports = new MarkdownReport();
+    private final String version;
 
-    public PlanController(PlanParser parser, PlanAnalyzer analyzer, IndexAdvisor advisor, PlanComparer comparer) {
+    public PlanController(PlanParser parser, PlanAnalyzer analyzer, IndexAdvisor advisor, PlanComparer comparer,
+                          ObjectProvider<BuildProperties> buildProperties) {
         this.parser = parser;
         this.analyzer = analyzer;
         this.advisor = advisor;
         this.comparer = comparer;
+        BuildProperties props = buildProperties.getIfAvailable();
+        this.version = props != null ? props.getVersion() : null;
+    }
+
+    private static final MediaType MARKDOWN = MediaType.parseMediaType("text/markdown;charset=UTF-8");
+
+    /** The analysis as a Markdown report, for a pull request, issue or ticket. Nothing is stored. */
+    @PostMapping(path = "/report", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<String> report(@Valid @RequestBody ReportRequest request) {
+        ParsedPlan plan = parser.parse(request.plan());
+        AnalysisResult analysis = analyzer.analyze(plan);
+        String md = reports.analysis(plan, analysis, advisor.recommend(plan, analysis.findings()),
+                new MarkdownReport.Options(request.title(), Boolean.TRUE.equals(request.anonymize()), version));
+        return ResponseEntity.ok().contentType(MARKDOWN).body(md);
+    }
+
+    /** A before/after comparison as a Markdown report. */
+    @PostMapping(path = "/compare/report", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<String> compareReport(@Valid @RequestBody CompareReportRequest request) {
+        ParsedPlan before = parseSide(request.before(), "before");
+        ParsedPlan after = parseSide(request.after(), "after");
+        AnalysisResult ba = analyzer.analyze(before);
+        AnalysisResult aa = analyzer.analyze(after);
+        String md = reports.comparison(before, ba, after, aa, comparer.compare(before, ba, after, aa),
+                new MarkdownReport.Options(request.title(), Boolean.TRUE.equals(request.anonymize()), version));
+        return ResponseEntity.ok().contentType(MARKDOWN).body(md);
     }
 
     /**

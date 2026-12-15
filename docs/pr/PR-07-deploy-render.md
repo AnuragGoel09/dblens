@@ -35,6 +35,24 @@ backend awake. Step-by-step guide: [docs/DEPLOY.md](../DEPLOY.md).
 - `HealthControllerTest` (+1): 200 with database `DISABLED`.
 - Existing tests unchanged; domain tests pass.
 
+## Part 2: export
+
+- **`report` package (no Spring, enforced by `ArchitectureTest`)**: `MarkdownReport` renders an analysis
+  (metrics table, findings with evidence and next steps, index SQL with trade-offs and caveats, and the plan
+  tree in a collapsible block) or a comparison (verdict, metrics with ✅/❌, what changed, findings resolved,
+  new and still present, both plans). Missing values are "n/a", never zero. Large plans list the first 200
+  operations. Text is kept on one line and escaped so it can't break the Markdown.
+- **Hide names**: optionally replaces table, column, index and alias names and literal values with
+  placeholders, using one anonymizer for both plans of a comparison; index SQL is rebuilt from placeholders.
+  Checked with the leak check on every fixture and pair.
+- **API**: `POST /plans/report` and `POST /plans/compare/report` return `text/markdown`. Nothing is stored.
+- **Frontend**: an Export bar on the analyzer, Plan Details and Compare: Copy Markdown, Download .md,
+  Download JSON (the full result, with real names) and "Hide table, column and index names". Files are named
+  after the analysis (`dblens-pending-orders-before-index.md`). Older history entries without the original
+  plan text can still export JSON.
+- **Tests**: `MarkdownReportTest` (7), `PlanControllerTest` (+3), `ExportBar.test.tsx` (5), `report.test.ts`
+  (3), `download.test.ts` (2).
+
 ## Still to come in PR 7
 
-Export (JSON/Markdown), opt-in sharing, and a security review of the public instance.
+Opt-in sharing, and a security review of the public instance.

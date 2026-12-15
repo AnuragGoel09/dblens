@@ -16,7 +16,7 @@ class ArchitectureTest {
 
     private static final String[] DOMAIN = {
         "dev.dblens.plan..", "dev.dblens.analysis..", "dev.dblens.recommendation..", "dev.dblens.comparison..",
-        "dev.dblens.explain..", "dev.dblens.eval.."};
+        "dev.dblens.explain..", "dev.dblens.eval..", "dev.dblens.report.."};
 
     @ArchTest
     static final ArchRule domainDoesNotDependOnSpring = noClasses()

@@ -2,6 +2,9 @@ import { Link, useParams } from "react-router";
 import { ArrowLeft, SearchX } from "lucide-react";
 import PageHeader from "../components/PageHeader";
 import AiWorkbench from "../components/AiWorkbench";
+import ExportBar from "../components/ExportBar";
+import { analysisReport } from "../api/report";
+import { fileBase } from "../lib/download";
 import PlanExplorer from "../components/PlanExplorer";
 import FindingsPanel from "../components/FindingsPanel";
 import RecommendationsPanel from "../components/RecommendationsPanel";
@@ -47,6 +50,13 @@ export default function PlanDetailsPage() {
             <ArrowLeft className="h-4 w-4" aria-hidden="true" /> History
           </Link>
         }
+      />
+      <ExportBar
+        className="mb-4"
+        getMarkdown={(anonymize) => analysisReport(entry.planInput ?? "", { title: displayName(entry), anonymize })}
+        jsonData={{ kind: "analysis", name: displayName(entry), savedAt: entry.createdAt, analysis }}
+        fileBase={fileBase(displayName(entry), "analysis")}
+        unavailableReason={entry.planInput ? undefined : "The original plan text wasn't saved with this older analysis, so a Markdown report can't be made. Analyze it again, or download JSON."}
       />
       <PlanExplorer
         analysis={analysis}

@@ -6,6 +6,9 @@ import { formatNumber } from "../../lib/format";
 import PlanGraphView from "../graph/PlanGraphView";
 import SeverityBadge from "../SeverityBadge";
 import CompareAiSummary from "./CompareAiSummary";
+import ExportBar from "../ExportBar";
+import { comparisonReport } from "../../api/report";
+import { fileBase } from "../../lib/download";
 
 const VERDICT_STYLE = {
   FASTER: "border-emerald-400/30 bg-emerald-500/10 text-emerald-200",
@@ -41,6 +44,12 @@ export default function ComparisonView({ result, beforeInput, afterInput }: {
           <p className="text-xs opacity-80">Compared by {c.verdictBasis}.</p>
         </div>
       </section>
+
+      <ExportBar
+        getMarkdown={(anonymize) => comparisonReport(beforeInput, afterInput, { anonymize })}
+        jsonData={{ kind: "comparison", comparison: result }}
+        fileBase={fileBase("comparison", "comparison")}
+      />
 
       {c.warnings.length > 0 && (
         <ul className="space-y-1.5" aria-label="Things to keep in mind">

@@ -163,4 +163,40 @@ class PlanControllerTest {
     void comparisonNeedsBothPlans() throws Exception {
         compare("{\"before\": []}").andExpect(status().isBadRequest());
     }
+
+    // ---- PR 7: export ----
+
+    @Test
+    void reportReturnsMarkdown() throws Exception {
+        ObjectNode body = objectMapper.createObjectNode();
+        body.put("plan", Fixtures.plan("hash-join.json"));
+        body.put("title", "pending orders");
+        mvc.perform(post("/api/v1/plans/report").contentType(MediaType.APPLICATION_JSON).content(body.toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("text/markdown"))
+                .andExpect(content().string(org.hamcrest.Matchers.startsWith("## pending orders\n")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("CREATE INDEX CONCURRENTLY idx_orders_status ON orders (status);")));
+    }
+
+    @Test
+    void anonymizedReportHidesNames() throws Exception {
+        ObjectNode body = objectMapper.createObjectNode();
+        body.put("plan", Fixtures.plan("hash-join.json"));
+        body.put("anonymize", true);
+        mvc.perform(post("/api/v1/plans/report").contentType(MediaType.APPLICATION_JSON).content(body.toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("ON table_1 (col_3)")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("orders"))));
+    }
+
+    @Test
+    void comparisonReportReturnsMarkdown() throws Exception {
+        ObjectNode body = objectMapper.createObjectNode();
+        body.put("before", Fixtures.pair("add-index", "before"));
+        body.put("after", Fixtures.pair("add-index", "after"));
+        mvc.perform(post("/api/v1/plans/compare/report").contentType(MediaType.APPLICATION_JSON).content(body.toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("text/markdown"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("- **Added:** Bitmap Index Scan using idx_orders_status")));
+    }
 }

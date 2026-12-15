@@ -36,7 +36,7 @@ public final class Anonymizer {
     }
 
     /** Keys whose values are printed SQL expressions. */
-    static final Set<String> CONDITION_KEYS = Set.of(
+    public static final Set<String> CONDITION_KEYS = Set.of(
             "Filter", "Index Cond", "Recheck Cond", "Hash Cond", "Merge Cond", "Join Filter", "One-Time Filter",
             "TID Cond", "Sort Key", "Group Key", "Presorted Key", "Cache Key", "Order By", "Hash Key");
 
