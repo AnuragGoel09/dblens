@@ -112,4 +112,36 @@ class PlanAnalyzerSyntheticTest {
         assertNull(s.selfTimeShare());
         assertFalse(s.timingPrecise());
     }
+
+    // ---- CTEs ----
+
+    @Test
+    void cteWhoseRowsAreMostlyDiscardedAfterwardsIsReported() {
+        AnalysisResult r = analyzer.analyze(parser.parse(SyntheticPlans.cteReadOnce(100_000, 2_000, 50)));
+        Finding f = r.findings().stream().filter(x -> x.ruleId().equals("cte-mostly-unused")).findFirst().orElseThrow();
+        assertEquals(Severity.WARNING, f.severity(), "the CTE takes 90% of execution time");
+        assertTrue(f.title().contains("100,000 rows"), f.title());
+        assertTrue(f.title().contains("at most 50"), "bounded by the join's output, not the filter's 2,000");
+        // The CTE Scan does not also carry the 900 ms of computing the CTE.
+        assertEquals(80.0, r.nodeStats().get("n5").selfTimeMs(), 0.001);
+        assertEquals(600.0, r.nodeStats().get("n1").selfTimeMs(), 0.001);
+    }
+
+    @Test
+    void cteWhoseRowsAreMostlyUsedIsNotReported() {
+        assertFalse(ids(findings(SyntheticPlans.cteReadOnce(100_000, 60_000, 60_000))).contains("cte-mostly-unused"));
+    }
+
+    @Test
+    void smallCteIsNotReported() {
+        assertFalse(ids(findings(SyntheticPlans.cteReadOnce(5_000, 10, 10))).contains("cte-mostly-unused"));
+    }
+
+    @Test
+    void tinyTempWritesWithoutASpillMarkerAreNotReported() {
+        String json = "[{\"Plan\": {\"Node Type\": \"Seq Scan\", \"Relation Name\": \"t\", \"Plan Rows\": 10,"
+                + " \"Actual Rows\": 10, \"Actual Loops\": 1, \"Actual Total Time\": 5, \"Actual Startup Time\": 0,"
+                + " \"Temp Written Blocks\": 1}, \"Execution Time\": 6}]";
+        assertFalse(ids(findings(json)).contains("disk-spill"), "8 kB of temp files is noise");
+    }
 }

@@ -67,18 +67,20 @@ public final class TimeRules {
                     .limit(2)
                     .toList();
             List<Finding> findings = new ArrayList<>();
-            for (PlanNode node : hot) {
+            for (int i = 0; i < hot.size(); i++) {
+                PlanNode node = hot.get(i);
                 NodeStats s = ctx.stats(node);
+                String rank = i == 0 ? "the largest" : "the second-largest";
                 findings.add(new Finding(id(), Severity.INFO, Confidence.MEDIUM,
                         String.format("%s takes %s of execution time", Text.describe(node), Text.percent(s.selfTimeShare())),
-                        String.format("%s spends %s in the operation itself (excluding its child operations), the largest "
-                                + "share of this query's time.", Text.describe(node), Text.ms(s.selfTimeMs())),
+                        String.format("%s spends %s in the operation itself (excluding its child operations), %s "
+                                + "share of this query's time.", Text.describe(node), Text.ms(s.selfTimeMs()), rank),
                         List.of(node.id()),
                         List.of(new Evidence(node.id(), "Self time (ms)", Math.round(s.selfTimeMs() * 1000) / 1000.0),
                                 new Evidence(node.id(), "Share of execution time", Math.round(s.selfTimeShare() * 1000) / 1000.0)),
                         "Optimizing this operation has the biggest potential payoff. Check the other findings for this node.",
-                        "Self time is derived by subtracting the children's time and is approximate for parallel plans, "
-                                + "subplans and CTEs."));
+                        "Self time is derived by subtracting the children's time and is approximate for parallel plans "
+                                + "and subplans."));
             }
             return findings;
         }

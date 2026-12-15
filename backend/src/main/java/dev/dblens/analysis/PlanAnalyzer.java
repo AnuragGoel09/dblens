@@ -1,5 +1,6 @@
 package dev.dblens.analysis;
 
+import dev.dblens.analysis.rules.CteMostlyUnusedRule;
 import dev.dblens.analysis.rules.DiskReadsRule;
 import dev.dblens.analysis.rules.DiskSpillRule;
 import dev.dblens.analysis.rules.FilterDiscardsRowsRule;
@@ -29,6 +30,7 @@ public final class PlanAnalyzer {
     public PlanAnalyzer(AnalyzerThresholds thresholds) {
         this(thresholds, List.of(
                 new TimeRules.SlowExecution(),
+                new CteMostlyUnusedRule(),
                 new DiskSpillRule(),
                 new RepeatedExecutionRule(),
                 new FilterDiscardsRowsRule(),

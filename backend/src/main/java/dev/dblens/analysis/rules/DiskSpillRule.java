@@ -30,7 +30,7 @@ public final class DiskSpillRule implements AnalysisRule {
             if (isHashJoinWhoseHashSpilled(node)) {
                 continue; // reported once, on its Hash child
             }
-            Finding f = check(node, ctx.stats(node));
+            Finding f = check(node, ctx.stats(node), ctx.thresholds().spillMinTempBlocks());
             if (f != null) {
                 findings.add(f);
             }
@@ -38,7 +38,7 @@ public final class DiskSpillRule implements AnalysisRule {
         return findings;
     }
 
-    private Finding check(PlanNode node, NodeStats stats) {
+    private Finding check(PlanNode node, NodeStats stats, long minTempBlocks) {
         String kind;
         List<Evidence> evidence = new ArrayList<>();
         String spaceType = Text.string(node, "Sort Space Type");
@@ -60,8 +60,9 @@ public final class DiskSpillRule implements AnalysisRule {
                 evidence.add(new Evidence(node.id(), "HashAgg batches", aggBatches.longValue()));
             }
             addIfPresent(evidence, node, "Disk usage (kB)", "Disk Usage");
-        } else if (stats.selfTempWritten() != null && stats.selfTempWritten() > 0) {
-            kind = "other";
+        } else if (stats.selfTempWritten() != null && stats.selfTempWritten() >= minTempBlocks) {
+            // No marker from PostgreSQL, only temp blocks: below the minimum it is noise, not a finding.
+            kind = "CTE Scan".equals(node.nodeType()) ? "cte" : "other";
         } else {
             return null;
         }
@@ -75,6 +76,8 @@ public final class DiskSpillRule implements AnalysisRule {
             case "hash" -> String.format("The hash table didn't fit in work_mem, so it was split into %d batches written to temporary files.",
                     hashBatches.longValue());
             case "aggregate" -> "The hash aggregate didn't fit in work_mem and spilled groups to temporary files.";
+            case "cte" -> "The CTE's result didn't fit in work_mem, so PostgreSQL stored it in temporary files, "
+                    + Text.blocks(stats.selfTempWritten()) + ", and read it back from there.";
             default -> "This node wrote " + Text.blocks(stats.selfTempWritten()) + " of temporary files.";
         };
         String timing = stats.selfTimeMs() != null && stats.selfTimeShare() != null && stats.timingPrecise()
@@ -89,6 +92,10 @@ public final class DiskSpillRule implements AnalysisRule {
             case "hash", "aggregate" -> "Give this query more memory, for example SET LOCAL work_mem = '64MB' inside the "
                     + "transaction (hash operations may use work_mem × hash_mem_multiplier), and check that the batch count "
                     + "drops to 1. Reducing the rows or columns going into the hash also helps.";
+            case "cte" -> "Make the CTE smaller first: compute only the rows and columns the query uses (if a related "
+                    + "finding says most of its rows are discarded, move those conditions into the CTE). If it really "
+                    + "needs all of them, give this query more memory, for example SET LOCAL work_mem = '64MB' inside "
+                    + "the transaction.";
             default -> "Check which part of this operation needs temporary storage; more work_mem often avoids it.";
         };
         String limitations = "work_mem is allocated per sort or hash operation, per connection. Raising it globally can "

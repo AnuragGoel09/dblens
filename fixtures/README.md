@@ -26,6 +26,16 @@ Real PostgreSQL execution plans used by the backend tests and the frontend sampl
 | `index-scan-filter.json` | Index Scan that discards 98% of fetched rows with a filter |
 | `input-formats/psql-aligned-output.txt` | The same JSON as copied from psql's default output |
 
+## Reported plans
+
+`reported/` holds real plans that users shared because DBLens got something wrong or missed it. Table,
+column, index and alias names and literal values are renamed; the structure and every number are as
+PostgreSQL produced them. `ReportedPlansTest` keeps the fixed findings fixed.
+
+| File | What it covers |
+|---|---|
+| `reported/cte-materialized-whole-table.json` | A CTE referenced three times aggregates 1.35M rows into 319,291 groups (spilling 881 MB), then the query keeps 3 of them. Exposed CTE time counted twice, no root-cause finding, ANALYZE advice for CTE estimates and an 8 kB "spill". |
+
 ## Regenerating
 
 ```bash

@@ -15,6 +15,10 @@ package dev.dblens.analysis;
  * @param diskReadMinBlocks       shared blocks read from outside shared buffers
  * @param slowExecutionMs         execution time considered slow
  * @param verySlowExecutionMs     execution time considered critical
+ * @param spillMinTempBlocks      temporary blocks a node must write to be reported as a spill when
+ *                                PostgreSQL gives no other sign of one (128 blocks = 1 MB)
+ * @param cteMinRows              CTEs producing fewer rows than this are not reported as mostly unused
+ * @param cteMaxUsedShare         ...and only when at most this fraction of their rows is used
  */
 public record AnalyzerThresholds(
         double misestimateRatio,
@@ -27,8 +31,12 @@ public record AnalyzerThresholds(
         double hotspotMinExecutionMs,
         long diskReadMinBlocks,
         double slowExecutionMs,
-        double verySlowExecutionMs) {
+        double verySlowExecutionMs,
+        long spillMinTempBlocks,
+        long cteMinRows,
+        double cteMaxUsedShare) {
 
     public static final AnalyzerThresholds DEFAULT =
-            new AnalyzerThresholds(10, 1_000, 10_000, 0.9, 1_000, 0.3, 0.4, 10, 10_000, 1_000, 10_000);
+            new AnalyzerThresholds(10, 1_000, 10_000, 0.9, 1_000, 0.3, 0.4, 10, 10_000, 1_000, 10_000,
+                    128, 10_000, 0.1);
 }

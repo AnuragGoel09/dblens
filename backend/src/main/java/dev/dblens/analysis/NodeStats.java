@@ -7,8 +7,9 @@ package dev.dblens.analysis;
  * here is the time across all loops (divided by the number of processes for nodes executed by
  * parallel workers, which run concurrently). Self time is inclusive time minus the children's
  * inclusive time, floored at zero. InitPlan children are not subtracted, because PostgreSQL counts
- * their time in whichever node uses their result. It is approximate for parallel plans, subplans
- * and CTEs.
+ * their time in whichever node uses their result. The one exception is a CTE: PostgreSQL counts the
+ * work of computing it inside the CTE Scans that read it, so that work is subtracted from those scans
+ * and left in the CTE's own InitPlan node. Self time is approximate for parallel plans and subplans.
  * Every field is null when the plan lacks the data to compute it.
  *
  * @param inclusiveTimeMs time spent in this node and its children

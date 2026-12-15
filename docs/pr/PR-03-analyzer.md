@@ -18,13 +18,19 @@ plan tree.
 | `index-scan-filter-discards-rows` | An Index / Index Only / Bitmap Heap Scan's filter discards ≥ 90% of ≥ 10,000 fetched rows (index covers only part of the condition) | Warning at ≥ 20% of time, else Info |
 | `nested-loop-repeated-inner` | A nested loop's inner side runs ≥ 1,000 times and (when timed) takes ≥ 30% of time | Warning if the inner side is a Seq Scan or the outer estimate was off ≥ 10×; Info if it was a deliberate, well-estimated choice |
 | `subplan-per-row` | A correlated subquery (SubPlan) runs ≥ 1,000 times | Warning at ≥ 30% of time, else Info |
-| `disk-spill` | Sort on disk, Hash Batches > 1, HashAgg spill, or temp blocks written by the node itself. A Hash Join's spill is reported once, on its Hash. | Warning |
+| `cte-mostly-unused` | A materialized CTE computes ≥ 10,000 rows and its CTE Scans use at most 10% of them: rows their filters keep, capped by the rows of the join each scan feeds (an upper bound, so the finding says "at most"). Added after a reported 21 s plan; see `fixtures/reported/`. | Warning if computing the CTE takes ≥ 30% of time, else Info |
+| `disk-spill` | Sort on disk, Hash Batches > 1, HashAgg spill, or ≥ 128 temp blocks (1 MB) written by the node itself. A Hash Join's spill is reported once, on its Hash; a CTE Scan's spill gets CTE-specific advice. | Warning |
 | `high-disk-reads` | ≥ 10,000 shared blocks read outside the buffer cache (or ≥ 1,000 and ≥ 50% of accesses); names the nodes reading most | Warning at ≥ 100,000, else Info |
 | `slow-execution` | Execution ≥ 1 s | Critical at ≥ 10 s, else Warning |
 | `time-hotspot` | A node spends ≥ 40% of execution time itself (queries ≥ 10 ms, reliable timings only, top 2) | Info |
 | `limited-input` | No ANALYZE, TIMING OFF, or no BUFFERS: says which checks couldn't run | Info |
 
 Thresholds live in `AnalyzerThresholds.DEFAULT`.
+
+A CTE's work is counted once. PostgreSQL reports the time and buffers of computing a CTE both in its InitPlan
+and inside the CTE Scan that first reads it, so `PlanContext` subtracts the CTE's numbers from its scans (the
+slowest scan first). Misestimates on a CTE Scan say that ANALYZE can't help, because PostgreSQL keeps no
+statistics on a CTE's result, and point out when the estimate is exactly the 0.5% default.
 
 ## Index recommendations
 

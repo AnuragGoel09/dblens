@@ -34,6 +34,11 @@ public final class Fixtures {
         return read(ROOT.resolve("pairs").resolve(name).resolve(side + ".json"));
     }
 
+    /** A real plan shared by a user to report a problem, with identifiers renamed (see fixtures/reported). */
+    public static String reported(String name) {
+        return read(ROOT.resolve("reported").resolve(name));
+    }
+
     /** An input in another accepted format, such as psql aligned output. */
     public static String input(String name) {
         return read(ROOT.resolve("input-formats").resolve(name));
