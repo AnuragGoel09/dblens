@@ -43,6 +43,16 @@ class NumberVerifierTest {
     }
 
     @Test
+    void acceptsRangesWithTheUnitWrittenOnceAndTruncatedThousands() {
+        // Real answer from openai/gpt-oss-120b: "estimated 686 vs actual 37‑40 k rows" for 37,762 and 40,659.
+        Set<Double> context = Set.of(686.0, 37762.0, 40659.0);
+        assertEquals(List.of(), NumberVerifier.unverified("estimated 686 vs actual 37\u201140 k rows", context));
+        assertEquals(List.of(), NumberVerifier.unverified("between 37-40k rows, or 37 to 40k", context));
+        assertEquals(List.of("50k"), NumberVerifier.unverified("between 37-50k rows", context),
+                "the unit is shared, but each value is still checked");
+    }
+
+    @Test
     void flagsInventedMetrics() {
         assertEquals(List.of("450 ms"), bad("The sort takes 450 ms."));
         assertEquals(List.of("1.2 million"), bad("The table has 1.2 million rows."));

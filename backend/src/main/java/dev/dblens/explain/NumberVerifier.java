@@ -49,42 +49,62 @@ public final class NumberVerifier {
     /** One value a written number may stand for, and how far from it the true value may be. */
     public record Candidate(double value, double tolerance) {}
 
+    /** A range separator between two numbers: "37-40k", "37–40 k", "37 to 40k". */
+    private static final Pattern RANGE_SEPARATOR = Pattern.compile("\\s*(?:-|\u2010|\u2011|\u2012|\u2013|\u2014|to)\\s*");
+
+    private record Raw(int start, int end, String text, String integerPart, String fraction, String unit) {}
+
     public static List<Mention> extract(String text) {
         List<Mention> mentions = new ArrayList<>();
         if (text == null) {
             return mentions;
         }
+        List<Raw> raws = new ArrayList<>();
         Matcher m = NUMBER.matcher(text);
         while (m.find()) {
-            String integerPart = m.group(1).replaceAll("[, \\u00A0\\u202F]", "");
-            String fraction = m.group(2);
-            String unit = m.group(3) == null ? "" : m.group(3).toLowerCase(Locale.ROOT);
-            double value = Double.parseDouble(fraction == null ? integerPart : integerPart + "." + fraction);
-            double halfUnit = 0.5 * Math.pow(10, fraction == null ? 0 : -fraction.length());
-            List<Candidate> candidates = new ArrayList<>();
-            boolean ratio = false;
-            switch (unit) {
-                case "%", "percent" -> {
-                    candidates.add(new Candidate(value, halfUnit));
-                    candidates.add(new Candidate(value / 100, halfUnit / 100));
-                    ratio = true;
-                }
-                case "×", "x" -> {
-                    candidates.add(new Candidate(value, halfUnit));
-                    ratio = true;
-                }
-                case "s", "sec", "second", "seconds" -> {
-                    candidates.add(new Candidate(value, halfUnit));
-                    candidates.add(new Candidate(value * 1000, halfUnit * 1000));
-                }
-                case "k" -> candidates.add(new Candidate(value * 1000, halfUnit * 1000));
-                case "m", "million" -> candidates.add(new Candidate(value * 1_000_000, halfUnit * 1_000_000));
-                default -> candidates.add(new Candidate(value, halfUnit));
+            raws.add(new Raw(m.start(), m.end(), m.group().strip(), m.group(1).replaceAll("[, \\u00A0\\u202F]", ""),
+                    m.group(2), m.group(3) == null ? "" : m.group(3).toLowerCase(Locale.ROOT)));
+        }
+        for (int i = 0; i < raws.size(); i++) {
+            Raw r = raws.get(i);
+            String unit = r.unit();
+            // In a range such as "37-40k" or "37–40 ms" the unit is written once, after the second number.
+            if (unit.isEmpty() && i + 1 < raws.size() && !raws.get(i + 1).unit().isEmpty()
+                    && RANGE_SEPARATOR.matcher(text.substring(r.end(), raws.get(i + 1).start())).matches()) {
+                unit = raws.get(i + 1).unit();
             }
-            boolean ignorable = unit.isEmpty() && fraction == null && value <= IGNORE_SMALL_INTEGERS_UP_TO;
-            mentions.add(new Mention(m.group().strip(), candidates, ratio, ignorable));
+            mentions.add(mention(r, unit));
         }
         return mentions;
+    }
+
+    private static Mention mention(Raw r, String unit) {
+        String fraction = r.fraction();
+        double value = Double.parseDouble(fraction == null ? r.integerPart() : r.integerPart() + "." + fraction);
+        double halfUnit = 0.5 * Math.pow(10, fraction == null ? 0 : -fraction.length());
+        List<Candidate> candidates = new ArrayList<>();
+        boolean ratio = false;
+        switch (unit) {
+            case "%", "percent" -> {
+                candidates.add(new Candidate(value, halfUnit));
+                candidates.add(new Candidate(value / 100, halfUnit / 100));
+                ratio = true;
+            }
+            case "×", "x" -> {
+                candidates.add(new Candidate(value, halfUnit));
+                ratio = true;
+            }
+            case "s", "sec", "second", "seconds" -> {
+                candidates.add(new Candidate(value, halfUnit));
+                candidates.add(new Candidate(value * 1000, halfUnit * 1000));
+            }
+            // "40k" is often written for 40,659: models truncate as well as round, so allow a whole unit.
+            case "k" -> candidates.add(new Candidate(value * 1000, 2 * halfUnit * 1000));
+            case "m", "million" -> candidates.add(new Candidate(value * 1_000_000, 2 * halfUnit * 1_000_000));
+            default -> candidates.add(new Candidate(value, halfUnit));
+        }
+        boolean ignorable = unit.isEmpty() && fraction == null && value <= IGNORE_SMALL_INTEGERS_UP_TO;
+        return new Mention(r.text(), candidates, ratio, ignorable);
     }
 
     /** The numbers in {@code text} that can't be matched to the context. */

@@ -288,6 +288,7 @@ public final class ContextBuilder {
                 item.put("value", anon.text(String.valueOf(e.value())));
             }
         }
+        o.put("suggestedInvestigation", anon.text(f.suggestedInvestigation()));
         o.put("limitations", anon.text(f.limitations()));
         return o;
     }
