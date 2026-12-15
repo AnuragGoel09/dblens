@@ -55,7 +55,17 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
                 "Payload too large", "Request body exceeds the " + maxBytes + "-byte limit.");
         response.setStatus(HttpStatus.PAYLOAD_TOO_LARGE.value());
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-        objectMapper.writeValue(response.getOutputStream(), problem);
+        // Written field by field: a plain ObjectMapper would nest "code" under "properties", unlike the API's
+        // other errors, which Spring serializes with its ProblemDetail mix-in.
+        java.util.Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("type", String.valueOf(problem.getType()));
+        body.put("title", problem.getTitle());
+        body.put("status", problem.getStatus());
+        body.put("detail", problem.getDetail());
+        if (problem.getProperties() != null) {
+            body.putAll(problem.getProperties());
+        }
+        objectMapper.writeValue(response.getOutputStream(), body);
     }
 
     /** Thrown while reading a body that turns out to exceed the limit. */

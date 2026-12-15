@@ -153,6 +153,8 @@ class AiControllerTest {
     }
 
     @Test
+    // The resolver remembers the replacement model; give later tests a fresh one.
+    @org.springframework.test.annotation.DirtiesContext(methodMode = org.springframework.test.annotation.DirtiesContext.MethodMode.AFTER_METHOD)
     void demoSwitchesToAnAvailableModelWhenTheConfiguredOneIsRetired() throws Exception {
         java.util.List<String> modelsUsed = new java.util.ArrayList<>();
         when(providers.forDemo()).thenReturn(new LlmProvider() {

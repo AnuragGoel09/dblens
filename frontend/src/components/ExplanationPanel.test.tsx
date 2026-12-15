@@ -43,6 +43,6 @@ describe("ExplanationPanel", () => {
 
   it("warns when the answer was not structured", () => {
     render(<ExplanationPanel explanation={{ ...BASE, structured: false, facts: [], hypotheses: [], nextSteps: [] }} />);
-    expect(screen.getByText(/couldn't be checked/i)).toBeInTheDocument();
+    expect(screen.getByText(/nothing below could be checked/i)).toBeInTheDocument();
   });
 });

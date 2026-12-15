@@ -3,7 +3,8 @@ import { AlertTriangle, Lightbulb, Loader2, MessageSquare, RotateCcw, Search, Se
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { askPlan, type AgentAnswer, type AskInput, type ChatTurn } from "../api/ai";
 import { ApiError } from "../api/client";
-import { AiReadinessLine, useAiReadiness } from "./AiReadiness";
+import { AiReadinessLine } from "./AiReadiness";
+import { useAiReadiness } from "./useAiReadiness";
 import AiFooter from "./AiFooter";
 
 const STARTERS = [

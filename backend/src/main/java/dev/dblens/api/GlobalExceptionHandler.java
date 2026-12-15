@@ -6,6 +6,8 @@ import dev.dblens.plan.parser.PlanParseException;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -20,8 +22,12 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 /**
  * Maps exceptions to Problem Details. Messages are written for API users; stack traces and
  * internal exception messages are never returned.
+ *
+ * <p>Runs before Spring Boot's own Problem Details handler (spring.mvc.problemdetails), which would otherwise
+ * answer validation, unreadable-body and method errors itself, without DBLens's {@code code} field.
  */
 @RestControllerAdvice
+@Order(Ordered.HIGHEST_PRECEDENCE)
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);

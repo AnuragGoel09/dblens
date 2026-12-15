@@ -60,7 +60,7 @@ export default function AnalyzerPage() {
         description="Paste a PostgreSQL execution plan in JSON format to see its structure, costs and timings."
       />
 
-      <section className="card p-4" aria-labelledby="plan-input-label">
+      <section className="card p-4" aria-label="Plan input">
         <div className="mb-2 flex items-center justify-between gap-2">
           <label id="plan-input-label" htmlFor="plan-input" className="text-sm font-medium text-slate-300">
             Execution plan (JSON)

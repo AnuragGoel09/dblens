@@ -34,7 +34,13 @@ describe("ExportBar", () => {
     fireEvent.click(screen.getByRole("button", { name: /download json/i }));
     expect(screen.getByText(/JSON downloaded/)).toBeInTheDocument();
     const blob = (create.mock.calls[0] as unknown as [Blob])[0];
-    const json = JSON.parse(await blob.text());
+    // jsdom's Blob has no text(); read it the browser way.
+    const text = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.readAsText(blob);
+    });
+    const json = JSON.parse(text);
     expect(json).toMatchObject({ exportedBy: "DBLens", kind: "analysis", analysis: { id: 1 } });
   });
 

@@ -3,7 +3,8 @@ import { Bot, Loader2 } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { explainComparison, type ExplainComparisonInput } from "../../api/ai";
 import { ApiError } from "../../api/client";
-import { AiReadinessLine, useAiReadiness } from "../AiReadiness";
+import { AiReadinessLine } from "../AiReadiness";
+import { useAiReadiness } from "../useAiReadiness";
 import ExplanationPanel from "../ExplanationPanel";
 
 /**

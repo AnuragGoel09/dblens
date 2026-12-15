@@ -3,7 +3,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { reviewPlan, type CheckedColumn, type Review } from "../api/ai";
 import { ApiError } from "../api/client";
 import type { Finding, IndexRecommendation } from "../api/plans";
-import { AiReadinessLine, useAiReadiness } from "./AiReadiness";
+import { AiReadinessLine } from "./AiReadiness";
+import { useAiReadiness } from "./useAiReadiness";
 import AiFooter from "./AiFooter";
 import SeverityBadge from "./SeverityBadge";
 
