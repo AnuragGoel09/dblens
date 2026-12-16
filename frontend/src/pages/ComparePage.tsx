@@ -55,10 +55,10 @@ export default function ComparePage() {
 
       <section className="card p-4" aria-label="Plans to compare">
         <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-slate-500">Try an example (real PostgreSQL 16 plans):</span>
+          <span className="text-fg-4">Try an example (real PostgreSQL 16 plans):</span>
           {EXAMPLES.map((e) => (
             <button key={e.id} type="button" onClick={() => loadExample(e.id)}
-              className="rounded-full border border-white/10 px-3 py-1 text-slate-300 hover:border-accent-purple/50 hover:text-white">
+              className="rounded-full border border-line-strong px-3 py-1 text-fg-2 hover:border-accent/50 hover:text-fg">
               {e.label}
             </button>
           ))}
@@ -76,16 +76,16 @@ export default function ComparePage() {
             disabled={!before && !after}>
             <ArrowLeftRight className="h-4 w-4" aria-hidden="true" /> Swap
           </button>
-          <span className="text-xs text-slate-500">DBLens never runs your SQL and keeps nothing on the server.</span>
+          <span className="text-xs text-fg-4">DBLens never runs your SQL and keeps nothing on the server.</span>
         </div>
       </section>
 
       {mutation.error && (
-        <div role="alert" className="mt-4 flex gap-3 rounded-xl border border-rose-400/30 bg-rose-500/10 p-3 text-sm text-rose-200">
+        <div role="alert" className="mt-4 flex gap-3 rounded-xl border border-crit/30 bg-crit/10 p-3 text-sm text-crit-text">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <div>
             <p className="font-medium">{problem?.title ?? "Comparison failed"}</p>
-            <p className="mt-0.5 text-rose-200/80">
+            <p className="mt-0.5 text-crit-text/80">
               {problem ? mutation.error.message : "Could not reach the DBLens API. Check that the backend is running."}
             </p>
           </div>
@@ -118,12 +118,12 @@ function PlanInput({ label, value, onChange, history }: {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor={id} className="text-sm font-medium text-slate-200">{label}</label>
+        <label htmlFor={id} className="text-sm font-medium text-fg">{label}</label>
         {history.length > 0 && (
-          <label className="flex items-center gap-1.5 text-xs text-slate-500">
+          <label className="flex items-center gap-1.5 text-xs text-fg-4">
             <History className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="sr-only">{label}: </span>
-            <select className="rounded-md border border-white/10 bg-navy-950 px-2 py-1 text-xs text-slate-300" value=""
+            <select className="rounded-md border border-line-strong bg-canvas px-2 py-1 text-xs text-fg-2" value=""
               aria-label={`${label} plan from history`}
               onChange={(e) => {
                 const entry = history.find((h) => h.id === e.target.value);

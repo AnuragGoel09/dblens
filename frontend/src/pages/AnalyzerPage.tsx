@@ -62,12 +62,12 @@ export default function AnalyzerPage() {
 
       <section className="card p-4" aria-label="Plan input">
         <div className="mb-2 flex items-center justify-between gap-2">
-          <label id="plan-input-label" htmlFor="plan-input" className="text-sm font-medium text-slate-300">
+          <label id="plan-input-label" htmlFor="plan-input" className="text-sm font-medium text-fg-2">
             Execution plan (JSON)
           </label>
           <button
             type="button"
-            className="inline-flex items-center gap-1.5 text-xs text-violet-300 hover:text-violet-200"
+            className="inline-flex items-center gap-1.5 text-xs text-accent-text hover:text-accent-text"
             onClick={() => setInput(samplePlan)}
           >
             <FileJson className="h-3.5 w-3.5" aria-hidden="true" /> Load sample plan
@@ -79,14 +79,14 @@ export default function AnalyzerPage() {
           onChange={(e) => setInput(e.target.value)}
           placeholder={PLACEHOLDER}
           spellCheck={false}
-          className="h-56 w-full resize-y rounded-xl border border-white/10 bg-navy-950 p-3 font-mono text-xs text-slate-200 placeholder:text-slate-600 focus:border-accent-purple/60 focus:outline-none"
+          className="h-56 w-full resize-y rounded-xl border border-line-strong bg-canvas p-3 font-mono text-xs text-fg placeholder:text-fg-4 focus:border-accent/60 focus:outline-none"
         />
         <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs" aria-live="polite">
-            {state.kind === "empty" && <span className="text-slate-500">Waiting for input.</span>}
-            {state.kind === "valid" && <span className="text-emerald-400">Valid JSON.</span>}
+            {state.kind === "empty" && <span className="text-fg-4">Waiting for input.</span>}
+            {state.kind === "valid" && <span className="text-ok-text">Valid JSON.</span>}
             {state.kind === "invalid" && (
-              <span className="text-slate-400">
+              <span className="text-fg-3">
                 Not plain JSON yet. That's fine for psql output; the server will check it.
               </span>
             )}
@@ -169,18 +169,18 @@ export default function AnalyzerPage() {
       {result ? (
         <section className="mt-6" aria-labelledby="graph-heading">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 id="graph-heading" className="text-sm font-medium text-slate-200">
+            <h2 id="graph-heading" className="text-sm font-medium text-fg">
               Execution plan graph
             </h2>
             <Link
               to={`/app/plans/${result.analysisId}`}
-              className="inline-flex items-center gap-1.5 text-xs text-violet-300 hover:text-violet-200"
+              className="inline-flex items-center gap-1.5 text-xs text-accent-text hover:text-accent-text"
             >
               <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" /> Open full view
             </Link>
           </div>
           <PlanExplorer key={result.analysisId} analysis={result} planInput={analyzedInput} />
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-xs text-fg-4">
             Colour shows the share of execution time spent in each operation itself (or of planner cost for
             estimate-only plans). Arrows show rows flowing up to the operation that uses them; thicker means more rows.
           </p>
@@ -225,10 +225,10 @@ export default function AnalyzerPage() {
       ) : (
         <section className="card mt-6 space-y-3 p-4" aria-labelledby="ai-heading">
           <div className="flex items-center gap-2">
-            <Bot className="h-4 w-4 text-accent-purple" aria-hidden="true" />
-            <h2 id="ai-heading" className="text-sm font-medium text-slate-200">AI analysis (optional)</h2>
+            <Bot className="h-4 w-4 text-accent-text" aria-hidden="true" />
+            <h2 id="ai-heading" className="text-sm font-medium text-fg">AI analysis (optional)</h2>
           </div>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-fg-4">
             Analyze a plan, then get a plain-language explanation, ask questions the AI answers by looking things up in the
             plan, or get a second opinion on the findings. Every number is checked against your plan. Uses the free demo,
             your own API key, or Ollama on your computer (see Settings).
@@ -245,24 +245,24 @@ function PlanStructure({ result }: { result: AnalysisResponse }) {
   return (
     <section className="card mt-6 p-4" aria-labelledby="plan-structure-heading">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="plan-structure-heading" className="text-sm font-medium text-slate-200">
+        <h2 id="plan-structure-heading" className="text-sm font-medium text-fg">
           Plan structure
         </h2>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-fg-4">
           {summary.nodeCount} nodes · depth {summary.maxDepth}
           {metrics.sharedHitBlocks !== undefined &&
             ` · buffers ${formatNumber(metrics.sharedHitBlocks)} hit / ${formatNumber(metrics.sharedReadBlocks) ?? "n/a"} read`}
         </p>
       </div>
       {!summary.capabilities.actuals && (
-        <p className="mb-3 rounded-lg border border-amber-400/20 bg-amber-400/5 p-2 text-xs text-amber-200">
+        <p className="mb-3 rounded-lg border border-warn/20 bg-warn/5 p-2 text-xs text-warn-text">
           This plan has estimates only. Re-run with EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) to see actual rows,
           timings and buffer usage.
         </p>
       )}
       <PlanTree root={result.plan} nodeStats={result.nodeStats} nodeSeverity={severityByNode(result.findings)} />
       {missing.length > 0 && (
-        <p className="mt-3 text-xs text-slate-500">Not in this plan: {missing.join(", ")}.</p>
+        <p className="mt-3 text-xs text-fg-4">Not in this plan: {missing.join(", ")}.</p>
       )}
     </section>
   );
@@ -271,11 +271,11 @@ function PlanStructure({ result }: { result: AnalysisResponse }) {
 function AnalysisError({ error }: { error: Error }) {
   const problem = error instanceof ApiError ? error.problem : undefined;
   return (
-    <div role="alert" className="mt-4 flex gap-3 rounded-xl border border-rose-400/30 bg-rose-500/10 p-3 text-sm text-rose-200">
+    <div role="alert" className="mt-4 flex gap-3 rounded-xl border border-crit/30 bg-crit/10 p-3 text-sm text-crit-text">
       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       <div>
         <p className="font-medium">{problem?.title ?? "Analysis failed"}</p>
-        <p className="mt-0.5 text-rose-200/80">
+        <p className="mt-0.5 text-crit-text/80">
           {problem ? error.message : "Could not reach the DBLens API. Check that the backend is running."}
         </p>
       </div>

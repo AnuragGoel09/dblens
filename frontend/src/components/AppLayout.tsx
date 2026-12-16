@@ -8,18 +8,18 @@ export default function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-navy-950 lg:grid lg:grid-cols-[240px_1fr]">
+    <div className="min-h-screen bg-canvas lg:grid lg:grid-cols-[240px_1fr]">
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-screen border-r border-white/8 bg-navy-900/60 lg:block">
+      <aside className="sticky top-0 hidden h-screen border-r border-line bg-surface lg:block">
         <Sidebar />
       </aside>
 
       {/* Mobile header + drawer */}
-      <header className="flex items-center justify-between border-b border-white/8 bg-navy-900/80 px-4 py-3 lg:hidden">
+      <header className="flex items-center justify-between border-b border-line bg-surface px-4 py-3 lg:hidden">
         <Logo />
         <button
           type="button"
-          className="rounded-lg p-2 text-slate-300 hover:bg-white/5"
+          className="rounded-lg p-2 text-fg-2 hover:bg-subtle"
           aria-label={mobileOpen ? "Close menu" : "Open menu"}
           aria-expanded={mobileOpen}
           onClick={() => setMobileOpen((v) => !v)}
@@ -28,7 +28,7 @@ export default function AppLayout() {
         </button>
       </header>
       {mobileOpen && (
-        <div className="border-b border-white/8 bg-navy-900 lg:hidden">
+        <div className="border-b border-line bg-surface lg:hidden">
           <Sidebar onNavigate={() => setMobileOpen(false)} />
         </div>
       )}

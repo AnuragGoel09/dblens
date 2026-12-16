@@ -7,11 +7,11 @@ export function AiReadinessLine({ blocker, demoNote, showSettingsLink = true }: 
 }) {
   if (blocker) {
     return (
-      <span className="text-xs text-slate-500">
+      <span className="text-xs text-fg-4">
         {blocker}{" "}
-        {showSettingsLink && <Link to="/app/settings" className="text-violet-300 hover:underline">Settings</Link>}
+        {showSettingsLink && <Link to="/app/settings" className="text-accent-text hover:underline">Settings</Link>}
       </span>
     );
   }
-  return demoNote ? <span className="text-[11px] text-slate-500">{demoNote}</span> : null;
+  return demoNote ? <span className="text-[11px] text-fg-4">{demoNote}</span> : null;
 }

@@ -1,9 +1,9 @@
 import type { Severity } from "../api/plans";
 
 const STYLES: Record<Severity, string> = {
-  CRITICAL: "border-rose-400/40 bg-rose-500/15 text-rose-200",
-  WARNING: "border-amber-400/40 bg-amber-400/10 text-amber-200",
-  INFO: "border-sky-400/30 bg-sky-400/10 text-sky-200",
+  CRITICAL: "border-crit/40 bg-crit/15 text-crit-text",
+  WARNING: "border-warn/40 bg-warn/10 text-warn-text",
+  INFO: "border-info/30 bg-info/10 text-info-text",
 };
 
 const LABELS: Record<Severity, string> = { CRITICAL: "Critical", WARNING: "Warning", INFO: "Info" };

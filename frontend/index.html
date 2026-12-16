@@ -1,10 +1,19 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="DBLens — free, open-source PostgreSQL execution-plan analysis. Understand your database before it slows down." />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Set the theme before the first paint (same rule as resolveTheme in src/lib/theme.ts).
+      try {
+        var p = localStorage.getItem("dblens.theme");
+        var dark = p === "dark" || (p !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      } catch (e) {}
+    </script>
     <title>DBLens — Understand your database before it slows down</title>
   </head>
   <body>

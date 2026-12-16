@@ -67,8 +67,8 @@ export default function SettingsPage() {
       />
 
       <section className="card max-w-3xl space-y-5 p-5" aria-labelledby="ai-heading">
-        <h2 id="ai-heading" className="flex items-center gap-2 text-base font-semibold text-white">
-          <Bot className="h-4 w-4 text-accent-purple" aria-hidden="true" /> AI provider
+        <h2 id="ai-heading" className="flex items-center gap-2 text-base font-semibold text-fg">
+          <Bot className="h-4 w-4 text-accent-text" aria-hidden="true" /> AI provider
         </h2>
 
         <fieldset className="grid gap-3 sm:grid-cols-3">
@@ -128,7 +128,7 @@ export default function SettingsPage() {
                     Kept only in this browser tab (cleared when you close it), sent with each explain request and never
                     stored by DBLens.{" "}
                     {KEY_LINKS[settings.preset] && (
-                      <a href={KEY_LINKS[settings.preset]} target="_blank" rel="noreferrer" className="text-violet-300 hover:underline">
+                      <a href={KEY_LINKS[settings.preset]} target="_blank" rel="noreferrer" className="text-accent-text hover:underline">
                         Get a key
                       </a>
                     )}
@@ -163,11 +163,11 @@ export default function SettingsPage() {
               canLoad={Boolean(key) || needsBaseUrl}
             />
 
-            <label className="flex items-start gap-2 text-sm text-slate-300">
+            <label className="flex items-start gap-2 text-sm text-fg-2">
               <input type="checkbox" checked={settings.anonymize} onChange={(e) => update({ anonymize: e.target.checked })} className="mt-1" />
               <span>
                 Anonymize before sending (recommended)
-                <span className="block text-xs text-slate-500">
+                <span className="block text-xs text-fg-4">
                   Table, column and index names and literal values are replaced with placeholders like table_1 and restored
                   in the answer, so your schema doesn't leave DBLens.
                 </span>
@@ -190,19 +190,19 @@ export default function SettingsPage() {
               onLoad={loadModels}
               canLoad
             />
-            <div className="rounded-lg border border-white/8 bg-navy-950 p-3 text-xs text-slate-400">
-              <p className="mb-1 font-medium text-slate-300">One-time setup</p>
+            <div className="rounded-lg border border-line bg-canvas p-3 text-xs text-fg-3">
+              <p className="mb-1 font-medium text-fg-2">One-time setup</p>
               <p>
                 Install Ollama, pull a model (for example <code>ollama pull llama3.2</code>), and allow this site to call it:
               </p>
-              <pre className="mt-2 overflow-x-auto font-mono text-slate-300">
+              <pre className="mt-2 overflow-x-auto font-mono text-fg-2">
                 <code>OLLAMA_ORIGINS={typeof window !== "undefined" ? window.location.origin : "http://localhost:8088"} ollama serve</code>
               </pre>
             </div>
           </div>
         )}
 
-        <p className="flex items-start gap-2 border-t border-white/8 pt-4 text-xs text-slate-500">
+        <p className="flex items-start gap-2 border-t border-line pt-4 text-xs text-fg-4">
           <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           Execution plans can reveal table and column names. Cloud providers receive the plan details needed for the
           explanation (anonymized by default; always for the free demo). AI answers are checked against your plan, and any
@@ -232,15 +232,15 @@ function ModeCard({ mode, current, onSelect, icon, title, description, disabled 
   return (
     <label
       className={`flex cursor-pointer flex-col gap-1 rounded-xl border p-3 text-sm transition ${
-        selected ? "border-accent-purple/60 bg-accent-purple/10" : "border-white/10 hover:bg-white/5"
+        selected ? "border-accent/60 bg-accent/10" : "border-line-strong hover:bg-subtle"
       } ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
     >
-      <span className="flex items-center gap-2 font-medium text-white">
+      <span className="flex items-center gap-2 font-medium text-fg">
         <input type="radio" name="ai-mode" checked={selected} disabled={disabled} onChange={() => onSelect(mode)} />
         {icon}
         {title}
       </span>
-      <span className="text-xs text-slate-400">{description}</span>
+      <span className="text-xs text-fg-3">{description}</span>
     </label>
   );
 }
@@ -248,9 +248,9 @@ function ModeCard({ mode, current, onSelect, icon, title, description, disabled 
 function Field({ label, htmlFor, hint, children }: { label: string; htmlFor: string; hint?: ReactNode; children: ReactNode }) {
   return (
     <div>
-      <label htmlFor={htmlFor} className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-400">{label}</label>
+      <label htmlFor={htmlFor} className="mb-1 block text-xs font-medium uppercase tracking-wide text-fg-3">{label}</label>
       {children}
-      {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-fg-4">{hint}</p>}
     </div>
   );
 }

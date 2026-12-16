@@ -6,7 +6,7 @@ import { describeNode } from "../lib/plan";
 import SeverityBadge from "./SeverityBadge";
 import ExplainAction from "./ExplainAction";
 
-const NA = <span className="text-slate-600">not available</span>;
+const NA = <span className="text-fg-4">not available</span>;
 
 /** Everything known about one plan operation. Missing values say so instead of showing zero. */
 export default function NodeDetailPanel({ node, stats, findings = [], className = "", planInput, nodeLabels }: {
@@ -20,7 +20,7 @@ export default function NodeDetailPanel({ node, stats, findings = [], className 
 }) {
   if (!node) {
     return (
-      <aside className={`card flex flex-col items-center justify-center gap-2 p-6 text-center text-sm text-slate-500 ${className}`}>
+      <aside className={`card flex flex-col items-center justify-center gap-2 p-6 text-center text-sm text-fg-4 ${className}`}>
         <MousePointerClick className="h-5 w-5" aria-hidden="true" />
         Select an operation in the graph to inspect it.
       </aside>
@@ -34,8 +34,8 @@ export default function NodeDetailPanel({ node, stats, findings = [], className 
   return (
     <aside className={`card space-y-4 overflow-y-auto p-4 text-sm ${className}`} aria-label="Selected operation" data-testid="node-detail">
       <div>
-        <h2 className="font-semibold text-white">{describeNode(node)}</h2>
-        <p className="text-xs text-slate-500">
+        <h2 className="font-semibold text-fg">{describeNode(node)}</h2>
+        <p className="text-xs text-fg-4">
           {node.id}
           {node.parentRelationship && ` · ${node.parentRelationship}`}
           {node.subplanName && ` · ${node.subplanName}`}
@@ -60,7 +60,7 @@ export default function NodeDetailPanel({ node, stats, findings = [], className 
           {nodeFindings.map((f, i) => (
             <li key={i} className="flex items-start gap-2">
               <SeverityBadge severity={f.severity} />
-              <span className="text-slate-200">{f.title}</span>
+              <span className="text-fg">{f.title}</span>
             </li>
           ))}
         </ul>
@@ -91,7 +91,7 @@ export default function NodeDetailPanel({ node, stats, findings = [], className 
           )}
         </Row>
         {stats && stats.inclusiveTimeMs !== undefined && !stats.timingPrecise && (
-          <p className="text-xs text-amber-300/80">
+          <p className="text-xs text-warn-text/80">
             Approximate: PostgreSQL rounds per-loop times to 0.001 ms, which is large relative to this node's time.
           </p>
         )}
@@ -114,7 +114,7 @@ export default function NodeDetailPanel({ node, stats, findings = [], className 
             <Row label="Temp written">{formatNumber(buffers.tempWritten) ?? NA}</Row>
           </>
         ) : (
-          <p className="text-xs text-slate-500">Not captured. Add BUFFERS to EXPLAIN.</p>
+          <p className="text-xs text-fg-4">Not captured. Add BUFFERS to EXPLAIN.</p>
         )}
       </Section>
 
@@ -134,7 +134,7 @@ export default function NodeDetailPanel({ node, stats, findings = [], className 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <h3 className="mb-1.5 text-xs font-medium uppercase tracking-wide text-slate-500">{title}</h3>
+      <h3 className="mb-1.5 text-xs font-medium uppercase tracking-wide text-fg-4">{title}</h3>
       <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1">{children}</dl>
     </section>
   );
@@ -143,8 +143,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <>
-      <dt className="text-slate-400">{label}</dt>
-      <dd className="text-right text-slate-100">{children}</dd>
+      <dt className="text-fg-3">{label}</dt>
+      <dd className="text-right text-fg">{children}</dd>
     </>
   );
 }

@@ -2,6 +2,7 @@ import { NavLink } from "react-router";
 import { BookOpen, GitCompare, History, Home, Search, Settings, type LucideIcon } from "lucide-react";
 import Logo from "./Logo";
 import BackendStatus from "./BackendStatus";
+import ThemeToggle from "./ThemeToggle";
 
 interface NavItem {
   to: string;
@@ -9,7 +10,7 @@ interface NavItem {
   icon: LucideIcon;
 }
 
-export const NAV_ITEMS: NavItem[] = [
+const NAV_ITEMS: NavItem[] = [
   { to: "/", label: "Home", icon: Home },
   { to: "/app/analyze", label: "Query Analyzer", icon: Search },
   { to: "/app/history", label: "Plan History", icon: History },
@@ -21,8 +22,9 @@ export const NAV_ITEMS: NavItem[] = [
 export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col gap-6 p-4">
-      <div className="px-2 pt-1">
+      <div className="flex items-center justify-between px-2 pt-1">
         <Logo />
+        <ThemeToggle />
       </div>
       <nav aria-label="Main" className="flex flex-1 flex-col gap-1">
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
@@ -35,8 +37,8 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
               [
                 "flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition",
                 isActive
-                  ? "bg-gradient-to-r from-accent-purple/25 to-accent-blue/15 text-white ring-1 ring-white/10"
-                  : "text-slate-400 hover:bg-white/5 hover:text-slate-200",
+                  ? "bg-accent/10 font-medium text-accent-text"
+                  : "text-fg-3 hover:bg-subtle hover:text-fg",
               ].join(" ")
             }
           >

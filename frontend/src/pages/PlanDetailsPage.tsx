@@ -21,8 +21,8 @@ export default function PlanDetailsPage() {
     return (
       <>
         <PageHeader title="Execution Plan Details" />
-        <div className="card flex flex-col items-center gap-3 p-10 text-center text-sm text-slate-400">
-          <SearchX className="h-6 w-6 text-slate-500" aria-hidden="true" />
+        <div className="card flex flex-col items-center gap-3 p-10 text-center text-sm text-fg-3">
+          <SearchX className="h-6 w-6 text-fg-4" aria-hidden="true" />
           <p>This analysis isn't in this browser's history. History is stored only on the device where you ran it.</p>
           <Link to="/app/analyze" className="btn-secondary">Analyze a plan</Link>
         </div>

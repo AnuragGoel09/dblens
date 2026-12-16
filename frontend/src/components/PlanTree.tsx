@@ -20,8 +20,8 @@ export default function PlanTree({ root, nodeStats = {}, nodeSeverity = {} }: {
 }
 
 const HIGHLIGHT: Record<Severity, string> = {
-  CRITICAL: "bg-rose-500/10 ring-1 ring-rose-400/30",
-  WARNING: "bg-amber-400/5 ring-1 ring-amber-400/25",
+  CRITICAL: "bg-crit/10 ring-1 ring-crit/30",
+  WARNING: "bg-warn/5 ring-1 ring-warn/25",
   INFO: "",
 };
 
@@ -42,32 +42,32 @@ function PlanTreeItem({ node, nodeStats, nodeSeverity }: {
   return (
     <li>
       <div
-        className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-lg px-2 py-1.5 hover:bg-white/5 ${severity ? HIGHLIGHT[severity] : ""}`}
+        className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-lg px-2 py-1.5 hover:bg-subtle ${severity ? HIGHLIGHT[severity] : ""}`}
         style={{ paddingLeft: `${node.depth * 1.25 + 0.5}rem` }}
         data-testid={`plan-node-${node.id}`}
       >
-        <span className="font-semibold text-slate-100">
-          {node.depth > 0 && <span className="mr-1 text-slate-600" aria-hidden="true">└</span>}
+        <span className="font-semibold text-fg">
+          {node.depth > 0 && <span className="mr-1 text-fg-4" aria-hidden="true">└</span>}
           {node.nodeType}
         </span>
-        {target && <span className="text-violet-300">{target}</span>}
-        {node.subplanName && <span className="text-slate-500">{node.subplanName}</span>}
-        <span className="text-slate-500">
+        {target && <span className="text-accent-text">{target}</span>}
+        {node.subplanName && <span className="text-fg-4">{node.subplanName}</span>}
+        <span className="text-fg-4">
           est. rows {formatNumber(estimates.planRows) ?? "n/a"}
           {" · "}
           actual rows {formatNumber(actualTotal) ?? "n/a"}
           {actuals?.loops !== undefined && actuals.loops > 1 && ` (${actuals.loops} loops)`}
         </span>
-        {timeAllLoops !== undefined && <span className="text-sky-300">{formatMs(timeAllLoops)}</span>}
+        {timeAllLoops !== undefined && <span className="text-info-text">{formatMs(timeAllLoops)}</span>}
         {share !== undefined && share >= 0.05 && (
-          <span className="text-slate-400" title="Share of execution time spent in this node itself">
+          <span className="text-fg-3" title="Share of execution time spent in this node itself">
             self {Math.round(share * 100)}%
           </span>
         )}
         {estimates.totalCost !== undefined && (
-          <span className="text-slate-500">cost {formatNumber(estimates.totalCost)}</span>
+          <span className="text-fg-4">cost {formatNumber(estimates.totalCost)}</span>
         )}
-        {spilled && <span className="rounded bg-amber-400/15 px-1.5 text-amber-300">spilled to disk</span>}
+        {spilled && <span className="rounded bg-warn/15 px-1.5 text-warn-text">spilled to disk</span>}
         {severity && <SeverityBadge severity={severity} />}
       </div>
       {node.children.length > 0 && (

@@ -58,7 +58,7 @@ export default function ExportBar({ getMarkdown, jsonData, fileBase, unavailable
 
   return (
     <div className={`card flex flex-wrap items-center gap-x-3 gap-y-2 p-3 ${className}`} role="group" aria-label="Export">
-      <span className="text-xs font-medium uppercase tracking-wide text-slate-500">Export</span>
+      <span className="text-xs font-medium uppercase tracking-wide text-fg-4">Export</span>
       <button type="button" className="btn-secondary" onClick={() => void markdown("copy")} disabled={mdDisabled} title={unavailableReason}>
         {busy === "copy" ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <ClipboardCopy className="h-3.5 w-3.5" aria-hidden="true" />}
         Copy Markdown
@@ -70,14 +70,14 @@ export default function ExportBar({ getMarkdown, jsonData, fileBase, unavailable
       <button type="button" className="btn-secondary" onClick={json}>
         <FileJson className="h-3.5 w-3.5" aria-hidden="true" /> Download JSON
       </button>
-      <label className="flex items-center gap-2 text-xs text-slate-400">
+      <label className="flex items-center gap-2 text-xs text-fg-3">
         <input type="checkbox" checked={anonymize} onChange={(e) => setAnonymize(e.target.checked)} disabled={Boolean(unavailableReason)} />
         Hide table, column and index names (Markdown)
       </label>
-      <p className={`w-full text-xs ${status?.ok === false ? "text-rose-300" : "text-slate-500"}`} aria-live="polite">
+      <p className={`w-full text-xs ${status?.ok === false ? "text-crit-text" : "text-fg-4"}`} aria-live="polite">
         {status ? (
           <span className="inline-flex items-center gap-1">
-            {status.ok && <Check className="h-3 w-3 text-emerald-400" aria-hidden="true" />}
+            {status.ok && <Check className="h-3 w-3 text-ok-text" aria-hidden="true" />}
             {status.text}
           </span>
         ) : unavailableReason ?? ""}

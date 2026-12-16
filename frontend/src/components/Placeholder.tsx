@@ -13,11 +13,11 @@ export default function Placeholder({ icon: Icon, title, description, milestone,
 }) {
   return (
     <section className={`card flex flex-col items-center justify-center gap-2 p-8 text-center ${className}`}>
-      <Icon className="h-6 w-6 text-slate-500" aria-hidden="true" />
-      <h2 className="text-sm font-medium text-slate-200">{title}</h2>
-      <p className="max-w-md text-sm text-slate-500">{description}</p>
+      <Icon className="h-6 w-6 text-fg-4" aria-hidden="true" />
+      <h2 className="text-sm font-medium text-fg">{title}</h2>
+      <p className="max-w-md text-sm text-fg-4">{description}</p>
       {milestone && (
-        <span className="mt-1 rounded-full border border-accent-purple/30 bg-accent-purple/10 px-2.5 py-0.5 text-xs text-violet-300">
+        <span className="mt-1 rounded-full border border-accent/30 bg-accent/10 px-2.5 py-0.5 text-xs text-accent-text">
           {milestone}
         </span>
       )}

@@ -52,7 +52,7 @@ export default function ExplainAction({ planInput, scope, label, nodeLabels, all
           onChange={(e) => setQuestion(e.target.value)}
           placeholder="Optional: ask something specific, e.g. why didn't it use an index?"
           aria-label="Question for the AI"
-          className="w-full rounded-lg border border-white/10 bg-navy-950 px-3 py-1.5 text-xs text-slate-200 placeholder:text-slate-600 focus:border-accent-purple/60 focus:outline-none"
+          className="w-full rounded-lg border border-line-strong bg-canvas px-3 py-1.5 text-xs text-fg placeholder:text-fg-4 focus:border-accent/60 focus:outline-none"
         />
       )}
       <div className="flex flex-wrap items-center gap-2">
@@ -61,7 +61,7 @@ export default function ExplainAction({ planInput, scope, label, nodeLabels, all
           onClick={run}
           disabled={Boolean(blocker) || mutation.isPending}
           className={compact
-            ? "inline-flex items-center gap-1.5 text-xs text-violet-300 hover:text-violet-200 disabled:cursor-not-allowed disabled:opacity-50"
+            ? "inline-flex items-center gap-1.5 text-xs text-accent-text hover:text-accent-text disabled:cursor-not-allowed disabled:opacity-50"
             : "btn-secondary"}
           title={blocker}
         >
@@ -69,18 +69,18 @@ export default function ExplainAction({ planInput, scope, label, nodeLabels, all
           {mutation.isPending ? "Explaining…" : label}
         </button>
         {blocker && planInput && (
-          <span className="text-xs text-slate-500">
-            {blocker} <Link to="/app/settings" className="text-violet-300 hover:underline">Settings</Link>
+          <span className="text-xs text-fg-4">
+            {blocker} <Link to="/app/settings" className="text-accent-text hover:underline">Settings</Link>
           </span>
         )}
         {!blocker && settings.mode === "demo" && status.data?.demoAvailable && (
-          <span className="text-[11px] text-slate-500">
+          <span className="text-[11px] text-fg-4">
             Free demo: {status.data.demoRemainingToday} of {status.data.demoDailyLimit} left today
           </span>
         )}
       </div>
       {error && (
-        <p role="alert" className="rounded-lg border border-rose-400/30 bg-rose-500/10 p-2 text-xs text-rose-200">
+        <p role="alert" className="rounded-lg border border-crit/30 bg-crit/10 p-2 text-xs text-crit-text">
           <span className="font-medium">{problem?.title ?? "AI request failed"}: </span>
           {problem ? error.message : "Could not reach the DBLens API."}
         </p>

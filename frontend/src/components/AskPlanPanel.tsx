@@ -75,7 +75,7 @@ export default function AskPlanPanel({ planInput, nodeLabels = {} }: {
 
   return (
     <div className="space-y-3" data-testid="ask-plan">
-      <p className="text-xs text-slate-400">
+      <p className="text-xs text-fg-3">
         Ask anything about this plan. The AI can look up operations, findings and index recommendations (never your
         database), and every number in its answer is checked against the plan.
       </p>
@@ -84,7 +84,7 @@ export default function AskPlanPanel({ planInput, nodeLabels = {} }: {
         <div className="flex flex-wrap gap-2">
           {STARTERS.map((s) => (
             <button key={s} type="button" onClick={() => void send(s)} disabled={Boolean(disabledReason) || mutation.isPending}
-              className="rounded-full border border-white/10 bg-navy-950 px-3 py-1 text-xs text-slate-300 transition hover:border-accent-purple/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-50">
+              className="rounded-full border border-line-strong bg-canvas px-3 py-1 text-xs text-fg-2 transition hover:border-accent/50 hover:text-fg disabled:cursor-not-allowed disabled:opacity-50">
               {s}
             </button>
           ))}
@@ -95,7 +95,7 @@ export default function AskPlanPanel({ planInput, nodeLabels = {} }: {
         <ol className="space-y-4" aria-label="Conversation" aria-live="polite">
           {exchanges.map((e, i) => (
             <li key={i} className="space-y-2">
-              <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-accent-purple/20 px-3 py-2 text-sm text-slate-100">
+              <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-accent/20 px-3 py-2 text-sm text-fg">
                 {e.question}
               </p>
               {e.answer && (
@@ -104,7 +104,7 @@ export default function AskPlanPanel({ planInput, nodeLabels = {} }: {
               )}
               {e.error !== undefined && <ErrorBubble error={e.error} />}
               {!e.answer && e.error === undefined && (
-                <p className="inline-flex items-center gap-2 text-xs text-slate-400">
+                <p className="inline-flex items-center gap-2 text-xs text-fg-3">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> Looking through the plan…
                 </p>
               )}
@@ -150,19 +150,19 @@ function AnswerBubble({ answer, nodeLabels, onFollowUp, disabled }: {
 }) {
   const unverified = answer.verification.unverifiedNumbers;
   return (
-    <div className="max-w-[95%] space-y-2 rounded-2xl rounded-bl-sm border border-accent-purple/25 bg-accent-purple/5 p-3 text-sm"
+    <div className="max-w-[95%] space-y-2 rounded-2xl rounded-bl-sm border border-accent/25 bg-accent/5 p-3 text-sm"
       data-testid="agent-answer">
       {!answer.structured && (
-        <p className="flex items-start gap-2 text-xs text-amber-200">
+        <p className="flex items-start gap-2 text-xs text-warn-text">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           The model didn't return a structured answer, so it couldn't be fully checked.
         </p>
       )}
-      <p className={`whitespace-pre-line ${answer.answerVerified ? "text-slate-100" : "text-amber-100"}`} data-verified={answer.answerVerified}>
+      <p className={`whitespace-pre-line ${answer.answerVerified ? "text-fg" : "text-warn-text"}`} data-verified={answer.answerVerified}>
         {answer.answer}
       </p>
       {unverified.length > 0 && (
-        <p role="alert" className="flex items-start gap-2 rounded-lg border border-amber-400/30 bg-amber-400/10 p-2 text-xs text-amber-200">
+        <p role="alert" className="flex items-start gap-2 rounded-lg border border-warn/30 bg-warn/10 p-2 text-xs text-warn-text">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           Not found in your plan: {unverified.join(", ")}. Treat those numbers with caution.
         </p>
@@ -170,22 +170,22 @@ function AnswerBubble({ answer, nodeLabels, onFollowUp, disabled }: {
       {answer.nodeIds.length > 0 && (
         <p className="flex flex-wrap gap-1.5 text-[11px]">
           {answer.nodeIds.map((id) => (
-            <span key={id} className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-slate-300">{nodeLabels[id] ?? id}</span>
+            <span key={id} className="rounded bg-subtle px-1.5 py-0.5 font-mono text-fg-2">{nodeLabels[id] ?? id}</span>
           ))}
         </p>
       )}
       {answer.hypotheses.length > 0 && (
         <div>
-          <h4 className="mb-1 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-slate-400">
-            <Lightbulb className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" /> Possible causes (not verifiable from the plan)
+          <h4 className="mb-1 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-fg-3">
+            <Lightbulb className="h-3.5 w-3.5 text-info-text" aria-hidden="true" /> Possible causes (not verifiable from the plan)
           </h4>
-          <ul className="list-disc space-y-1 pl-5 text-slate-300">
+          <ul className="list-disc space-y-1 pl-5 text-fg-2">
             {answer.hypotheses.map((h, i) => <li key={i}>{h.text}</li>)}
           </ul>
         </div>
       )}
       {answer.lookups.length > 0 && (
-        <details className="text-[11px] text-slate-500">
+        <details className="text-[11px] text-fg-4">
           <summary className="inline-flex cursor-pointer items-center gap-1">
             <Search className="h-3 w-3" aria-hidden="true" /> Looked at {answer.lookups.length} thing{answer.lookups.length === 1 ? "" : "s"} in the plan
           </summary>
@@ -198,7 +198,7 @@ function AnswerBubble({ answer, nodeLabels, onFollowUp, disabled }: {
         <div className="flex flex-wrap gap-1.5">
           {answer.followUps.map((q) => (
             <button key={q} type="button" onClick={() => onFollowUp(q)} disabled={disabled}
-              className="inline-flex items-center gap-1 rounded-full border border-white/10 px-2.5 py-0.5 text-[11px] text-slate-300 hover:border-accent-purple/50 hover:text-white disabled:opacity-50">
+              className="inline-flex items-center gap-1 rounded-full border border-line-strong px-2.5 py-0.5 text-[11px] text-fg-2 hover:border-accent/50 hover:text-fg disabled:opacity-50">
               <MessageSquare className="h-3 w-3" aria-hidden="true" /> {q}
             </button>
           ))}
@@ -212,7 +212,7 @@ function AnswerBubble({ answer, nodeLabels, onFollowUp, disabled }: {
 function ErrorBubble({ error }: { error: unknown }) {
   const problem = error instanceof ApiError ? error.problem : undefined;
   return (
-    <p role="alert" className="rounded-lg border border-rose-400/30 bg-rose-500/10 p-2 text-xs text-rose-200">
+    <p role="alert" className="rounded-lg border border-crit/30 bg-crit/10 p-2 text-xs text-crit-text">
       <span className="font-medium">{problem?.title ?? "AI request failed"}: </span>
       {problem && error instanceof Error ? error.message : "Could not reach the DBLens API."}
     </p>

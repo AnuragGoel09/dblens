@@ -26,15 +26,15 @@ export default function AiWorkbench({ analysis, planInput }: { analysis: Analysi
     <section className="card mt-6 space-y-3 p-4" aria-labelledby="ai-heading">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Bot className="h-4 w-4 text-accent-purple" aria-hidden="true" />
-          <h2 id="ai-heading" className="text-sm font-medium text-slate-200">AI analysis (optional)</h2>
+          <Bot className="h-4 w-4 text-accent-text" aria-hidden="true" />
+          <h2 id="ai-heading" className="text-sm font-medium text-fg">AI analysis (optional)</h2>
         </div>
-        <div role="tablist" aria-label="AI tools" className="flex gap-1 rounded-xl border border-white/8 bg-navy-950/60 p-1">
+        <div role="tablist" aria-label="AI tools" className="flex gap-1 rounded-xl border border-line bg-inset p-1">
           {TABS.map(({ id, label, icon: Icon }) => (
             <button key={id} type="button" role="tab" id={`ai-tab-${id}`} aria-selected={tab === id} aria-controls={`ai-panel-${id}`}
               onClick={() => setTab(id)}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs transition ${tab === id
-                ? "bg-accent-purple/20 text-white" : "text-slate-400 hover:text-slate-200"}`}>
+                ? "bg-accent/20 text-fg" : "text-fg-3 hover:text-fg"}`}>
               <Icon className="h-3.5 w-3.5" aria-hidden="true" /> {label}
             </button>
           ))}

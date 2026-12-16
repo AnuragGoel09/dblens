@@ -1,51 +1,137 @@
 @import "tailwindcss";
 
 /*
- * DBLens theme. Dark navy surfaces, purple→blue accent gradient.
- * Adjust these tokens when the official visual reference is available.
+ * DBLens theme: graphite surfaces and one teal accent, light by default with a dark variant.
+ *
+ * Components use only the semantic colours below (canvas, surface, fg, line, accent and the four
+ * severities). Each is a CSS variable with a light value on :root and a dark value under
+ * [data-theme="dark"], which index.html sets before the first paint (see lib/theme.ts), so a
+ * component never names a hex value or a mode. Severity colours mean severity only; the accent
+ * marks actions, selection and focus.
  */
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
-  --color-navy-950: #060a18;
-  --color-navy-900: #0b1024;
-  --color-navy-850: #10162f;
-  --color-navy-800: #151c3a;
-  --color-navy-700: #1f2850;
-  --color-navy-600: #2c3768;
+  --color-canvas: var(--c-canvas);
+  --color-surface: var(--c-surface);
+  --color-inset: var(--c-inset);
+  --color-subtle: var(--c-subtle);
+  --color-subtle-strong: var(--c-subtle-strong);
+  --color-line: var(--c-line);
+  --color-line-strong: var(--c-line-strong);
 
-  --color-accent-purple: #8b5cf6;
-  --color-accent-blue: #3b82f6;
+  --color-fg: var(--c-fg);
+  --color-fg-2: var(--c-fg-2);
+  --color-fg-3: var(--c-fg-3);
+  --color-fg-4: var(--c-fg-4);
+
+  --color-accent: var(--c-accent);
+  --color-accent-text: var(--c-accent-text);
+  --color-on-accent: var(--c-on-accent);
+
+  --color-crit: var(--c-crit);
+  --color-crit-text: var(--c-crit-text);
+  --color-warn: var(--c-warn);
+  --color-warn-text: var(--c-warn-text);
+  --color-info: var(--c-info);
+  --color-info-text: var(--c-info-text);
+  --color-ok: var(--c-ok);
+  --color-ok-text: var(--c-ok-text);
+}
+
+:root {
+  color-scheme: light;
+  --c-canvas: #f6f7f9;
+  --c-surface: #ffffff;
+  --c-inset: #f1f3f6;
+  --c-subtle: #eef0f4;
+  --c-subtle-strong: #e4e7ed;
+  --c-line: #e3e6ec;
+  --c-line-strong: #cfd4dd;
+
+  --c-fg: #14171f;
+  --c-fg-2: #3a404c;
+  --c-fg-3: #545b69;
+  --c-fg-4: #646b79;
+
+  --c-accent: #0f766e;
+  --c-accent-text: #0f766e;
+  --c-on-accent: #ffffff;
+
+  --c-crit: #dc2626;
+  --c-crit-text: #b91c1c;
+  --c-warn: #d97706;
+  --c-warn-text: #92400e;
+  --c-info: #0284c7;
+  --c-info-text: #075985;
+  --c-ok: #16a34a;
+  --c-ok-text: #166534;
+
+  /* Plan graph pieces that React Flow draws itself. */
+  --c-graph-edge: #9aa1b1;
+  --c-graph-dot: #d5d9e1;
+  --c-graph-mask: rgba(246, 247, 249, 0.7);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --c-canvas: #0f1115;
+  --c-surface: #181b22;
+  --c-inset: #13151b;
+  --c-subtle: #1f232b;
+  --c-subtle-strong: #262a35;
+  --c-line: #262a35;
+  --c-line-strong: #343a48;
+
+  --c-fg: #e6e8ee;
+  --c-fg-2: #c3c8d3;
+  --c-fg-3: #9aa1b1;
+  --c-fg-4: #848c9c;
+
+  --c-accent: #14b8a6;
+  --c-accent-text: #2dd4bf;
+  --c-on-accent: #04201d;
+
+  --c-crit: #ef4444;
+  --c-crit-text: #fca5a5;
+  --c-warn: #f59e0b;
+  --c-warn-text: #fcd34d;
+  --c-info: #38bdf8;
+  --c-info-text: #7dd3fc;
+  --c-ok: #22c55e;
+  --c-ok-text: #86efac;
+
+  --c-graph-edge: #6b7385;
+  --c-graph-dot: #262a35;
+  --c-graph-mask: rgba(15, 17, 21, 0.7);
 }
 
 @layer base {
-  html {
-    color-scheme: dark;
-  }
   body {
-    @apply bg-navy-950 text-slate-200 font-sans antialiased;
+    @apply bg-canvas text-fg font-sans antialiased;
   }
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-accent-purple;
+    @apply outline-2 outline-offset-2 outline-accent;
   }
 }
 
 @layer components {
   .card {
-    @apply rounded-2xl border border-white/8 bg-navy-900/80;
+    @apply rounded-2xl border border-line bg-surface;
   }
+  /* Formerly a gradient; kept as a name so headings can still mark their key phrase. */
   .text-gradient {
-    @apply bg-gradient-to-r from-accent-purple to-accent-blue bg-clip-text text-transparent;
+    @apply text-accent-text;
   }
   .btn-primary {
-    @apply inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-accent-purple to-accent-blue px-4 py-2 text-sm font-medium text-white shadow-lg shadow-accent-purple/20 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:brightness-100;
+    @apply inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-medium text-on-accent transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:brightness-100;
   }
   .input {
-    @apply w-full rounded-lg border border-white/10 bg-navy-950 px-3 py-2 text-sm text-slate-200 placeholder:text-slate-600 focus:border-accent-purple/60 focus:outline-none;
+    @apply w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-4 focus:border-accent focus:outline-none;
   }
   .btn-secondary {
-    @apply inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/10;
+    @apply inline-flex items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 py-2 text-sm font-medium text-fg-2 transition hover:bg-subtle;
   }
 }
 

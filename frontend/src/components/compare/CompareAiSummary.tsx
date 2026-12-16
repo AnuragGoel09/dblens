@@ -32,10 +32,10 @@ export default function CompareAiSummary({ before, after, beforeLabels, afterLab
   return (
     <section className="card space-y-3 p-4" aria-labelledby="compare-ai-heading">
       <div className="flex items-center gap-2">
-        <Bot className="h-4 w-4 text-accent-purple" aria-hidden="true" />
-        <h2 id="compare-ai-heading" className="text-sm font-medium text-slate-200">AI summary of the change (optional)</h2>
+        <Bot className="h-4 w-4 text-accent-text" aria-hidden="true" />
+        <h2 id="compare-ai-heading" className="text-sm font-medium text-fg">AI summary of the change (optional)</h2>
       </div>
-      <p className="text-xs text-slate-400">
+      <p className="text-xs text-fg-3">
         Why the after plan is faster or slower, in plain language. Built on the comparison above, with every number checked
         against both plans.
       </p>
@@ -50,7 +50,7 @@ export default function CompareAiSummary({ before, after, beforeLabels, afterLab
         <AiReadinessLine blocker={blocker} demoNote={demoNote} />
       </div>
       {mutation.error && (
-        <p role="alert" className="rounded-lg border border-rose-400/30 bg-rose-500/10 p-2 text-xs text-rose-200">
+        <p role="alert" className="rounded-lg border border-crit/30 bg-crit/10 p-2 text-xs text-crit-text">
           <span className="font-medium">{problem?.title ?? "AI request failed"}: </span>
           {problem ? mutation.error.message : "Could not reach the DBLens API."}
         </p>

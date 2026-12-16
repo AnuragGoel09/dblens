@@ -67,18 +67,18 @@ export default function HistoryPage() {
                       aria-label="New name"
                       className="input flex-1"
                     />
-                    <button type="submit" className="rounded-lg p-2 text-emerald-300 hover:bg-white/5" aria-label="Save name">
+                    <button type="submit" className="rounded-lg p-2 text-ok-text hover:bg-subtle" aria-label="Save name">
                       <Check className="h-4 w-4" />
                     </button>
-                    <button type="button" className="rounded-lg p-2 text-slate-500 hover:bg-white/5" aria-label="Cancel renaming"
+                    <button type="button" className="rounded-lg p-2 text-fg-4 hover:bg-subtle" aria-label="Cancel renaming"
                       onClick={() => setEditing(undefined)}>
                       <X className="h-4 w-4" />
                     </button>
                   </form>
                 ) : (
-                  <Link to={`/app/plans/${e.id}`} className="min-w-0 flex-1 hover:text-white">
-                    <p className="truncate text-sm font-medium text-slate-100">{title}</p>
-                    <p className="truncate text-xs text-slate-500">
+                  <Link to={`/app/plans/${e.id}`} className="min-w-0 flex-1 hover:text-fg">
+                    <p className="truncate text-sm font-medium text-fg">{title}</p>
+                    <p className="truncate text-xs text-fg-4">
                       {new Date(e.createdAt).toLocaleString()}
                       {e.name && ` · ${autoName(e.analysis)}`}
                       {` · ${e.findingCount} finding${e.findingCount === 1 ? "" : "s"}`}
@@ -89,7 +89,7 @@ export default function HistoryPage() {
                 {editing?.id !== e.id && (
                   <button
                     type="button"
-                    className="rounded-lg p-2 text-slate-500 hover:bg-white/5 hover:text-slate-200"
+                    className="rounded-lg p-2 text-fg-4 hover:bg-subtle hover:text-fg"
                     onClick={() => setEditing({ id: e.id, value: e.name ?? "" })}
                     aria-label={`Rename analysis ${title}`}
                   >
@@ -98,7 +98,7 @@ export default function HistoryPage() {
                 )}
                 <button
                   type="button"
-                  className="rounded-lg p-2 text-slate-500 hover:bg-white/5 hover:text-rose-300"
+                  className="rounded-lg p-2 text-fg-4 hover:bg-subtle hover:text-crit-text"
                   onClick={() => remove(e.id)}
                   aria-label={`Delete analysis ${title}`}
                 >
