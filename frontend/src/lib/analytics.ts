@@ -76,7 +76,7 @@ export function initAnalytics(): void {
  * counts group by page and carry nothing specific to one person.
  */
 export function normalizePath(pathname: string): string {
-  const path = pathname.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
+  const path = (pathname.split(/[?#]/)[0] ?? "").replace(/\/+$/, "") || "/";
   return path.replace(/^\/app\/plans\/[^/]+/, "/app/plans/:id");
 }
 
