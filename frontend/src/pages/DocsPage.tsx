@@ -31,6 +31,18 @@ export default function DocsPage() {
           </ul>
         </section>
         <section>
+          <h2 className="mb-2 text-base font-semibold text-fg">Usage counts on the public demo</h2>
+          <p className="text-fg-3">
+            The public demo counts page views and how often plans are analyzed, compared and explained with AI, using{" "}
+            <a className="text-accent-text underline-offset-2 hover:underline" href="https://www.goatcounter.com" target="_blank" rel="noreferrer">
+              GoatCounter
+            </a>
+            , an open-source, privacy-friendly service. It sends only the page and the name of the action: never your
+            plan, SQL, table names, results or settings. It sets no cookies and doesn't identify you. Copies of DBLens
+            that you run yourself count nothing unless you configure it.
+          </p>
+        </section>
+        <section>
           <h2 className="mb-2 text-base font-semibold text-fg">Current limitations</h2>
           <ul className="list-disc space-y-1 pl-5 text-fg-3">
             <li>PostgreSQL only; JSON plans only (text-format EXPLAIN is not supported yet).</li>

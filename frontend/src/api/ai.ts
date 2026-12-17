@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ApiError, apiFetch } from "./client";
 import { getApiKey, loadAiSettings, type AiSettings } from "../lib/aiSettings";
+import { EVENTS, counted } from "../lib/analytics";
 
 export type ScopeType = "PLAN" | "NODE" | "FINDING" | "RECOMMENDATION";
 
@@ -67,7 +68,7 @@ export interface ExplainInput {
 }
 
 /** Runs an explanation with the user's current settings: free demo, own key, or local Ollama via the browser. */
-export async function explain(input: ExplainInput, settings: AiSettings = loadAiSettings()): Promise<Explanation> {
+async function explainUncounted(input: ExplainInput, settings: AiSettings = loadAiSettings()): Promise<Explanation> {
   const base = { plan: input.planInput, scope: input.scope, question: input.question || undefined };
 
   if (settings.mode === "ollama-browser") return explainWithLocalOllama(input, settings);
@@ -160,7 +161,7 @@ export interface AskInput {
  * Asks a question the model answers by looking things up in the plan. Needs a model the server can call
  * (the demo, your own key, or Ollama the server can reach), because the lookups run on the server.
  */
-export async function askPlan(input: AskInput, settings: AiSettings = loadAiSettings()): Promise<AgentAnswer> {
+async function askPlanUncounted(input: AskInput, settings: AiSettings = loadAiSettings()): Promise<AgentAnswer> {
   if (settings.mode === "ollama-browser") {
     throw new ApiError({
       status: 0,
@@ -209,7 +210,7 @@ export interface Review {
 }
 
 /** An AI second opinion on the rule-based findings and index recommendations, checked against the plan. */
-export async function reviewPlan(planInput: string, settings: AiSettings = loadAiSettings()): Promise<Review> {
+async function reviewPlanUncounted(planInput: string, settings: AiSettings = loadAiSettings()): Promise<Review> {
   if (settings.mode === "ollama-browser") {
     const base = { plan: planInput, anonymize: settings.anonymize };
     const prepared = await post<{ messages: ChatMessage[] }>("/plans/review/prepare", base);
@@ -253,7 +254,7 @@ export interface ExplainComparisonInput {
  * An AI explanation of what changed between two plans, checked against both. Operation ids in the answer are
  * prefixed: "b3" is n3 in the before plan, "a3" in the after plan.
  */
-export async function explainComparison(input: ExplainComparisonInput, settings: AiSettings = loadAiSettings()): Promise<Explanation> {
+async function explainComparisonUncounted(input: ExplainComparisonInput, settings: AiSettings = loadAiSettings()): Promise<Explanation> {
   const base = { before: input.before, after: input.after, question: input.question || undefined };
   if (settings.mode === "ollama-browser") {
     const local = { ...base, anonymize: settings.anonymize };
@@ -262,4 +263,21 @@ export async function explainComparison(input: ExplainComparisonInput, settings:
     return post<Explanation>("/plans/compare/explain/complete", { ...local, answer, model: settings.ollamaModel });
   }
   return post<Explanation>("/plans/compare/explain", { ...base, ...providerFields(settings) });
+}
+
+// The public AI functions, counted as "ai-used" when they succeed (see lib/analytics.ts).
+export function explain(input: ExplainInput, settings: AiSettings = loadAiSettings()): Promise<Explanation> {
+  return explainUncounted(input, settings).then(counted<Explanation>(EVENTS.aiUsed));
+}
+
+export function askPlan(input: AskInput, settings: AiSettings = loadAiSettings()): Promise<AgentAnswer> {
+  return askPlanUncounted(input, settings).then(counted<AgentAnswer>(EVENTS.aiUsed));
+}
+
+export function reviewPlan(planInput: string, settings: AiSettings = loadAiSettings()): Promise<Review> {
+  return reviewPlanUncounted(planInput, settings).then(counted<Review>(EVENTS.aiUsed));
+}
+
+export function explainComparison(input: ExplainComparisonInput, settings: AiSettings = loadAiSettings()): Promise<Explanation> {
+  return explainComparisonUncounted(input, settings).then(counted<Explanation>(EVENTS.aiUsed));
 }

@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { apiFetch } from "./client";
+import { EVENTS, counted } from "../lib/analytics";
 
 /** Mirrors the backend plan model. Any optional field is absent when the input did not contain it. */
 export interface Estimates {
@@ -139,7 +140,7 @@ export function analyzePlan(planText: string): Promise<AnalysisResponse> {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ plan: planText }),
-  });
+  }).then(counted<AnalysisResponse>(EVENTS.planAnalyzed));
 }
 
 export function useAnalyzePlan() {

@@ -21,6 +21,7 @@ import {
   TerminalSquare,
 } from "lucide-react";
 import ThemeToggle from "../components/ThemeToggle";
+import UsageStat from "../components/UsageStat";
 import Logo from "../components/Logo";
 import { GITHUB_URL } from "../config";
 
@@ -167,6 +168,7 @@ export default function LandingPage() {
             <li className="flex items-center gap-2"><Lock className="h-4 w-4 text-accent-text" aria-hidden="true" /> No database connection needed</li>
             <li className="flex items-center gap-2"><Clipboard className="h-4 w-4 text-accent-text" aria-hidden="true" /> Works with pasted EXPLAIN JSON</li>
           </ul>
+          <UsageStat className="mt-6" />
         </section>
 
         {/* Product preview: the real dashboard layout, without invented numbers */}

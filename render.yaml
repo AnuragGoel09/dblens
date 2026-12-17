@@ -57,6 +57,10 @@ services:
         value: "22"
       - key: VITE_API_BASE_URL
         value: https://dblens-api-owus.onrender.com
+      # Anonymous usage counts with GoatCounter (page views and three events, never plan content).
+      # Set the site code in the Render dashboard; leave it empty to count nothing. See docs/DEPLOY.md.
+      - key: VITE_GOATCOUNTER_CODE
+        sync: false
     routes:
       # Single-page app: client-side routes fall back to index.html.
       - type: rewrite

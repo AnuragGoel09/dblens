@@ -8,9 +8,12 @@ import HistoryPage from "./pages/HistoryPage";
 import SettingsPage from "./pages/SettingsPage";
 import DocsPage from "./pages/DocsPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import PageViews from "./components/PageViews";
 
 export default function App() {
   return (
+    <>
+    <PageViews />
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route element={<AppLayout />}>
@@ -24,5 +27,6 @@ export default function App() {
       </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
+    </>
   );
 }

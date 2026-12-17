@@ -80,3 +80,21 @@ Every push to `main` redeploys both services.
 - The JVM is sized for 512 MB (`JAVA_OPTS` in `render.yaml`) and restarts cleanly if memory runs out.
 - Render's free services are meant for demos, not production. For an always-on instance without the ping,
   a paid instance or a VM (see `docker-compose.yml`) works with the same images.
+
+## Usage counts (optional)
+
+The public demo can count page views and three events (`plan-analyzed`, `plans-compared`, `ai-used`)
+with [GoatCounter](https://www.goatcounter.com), which is free for non-commercial use, sets no cookies
+and stores no personal data. Nothing from a plan is ever sent: only the page path (with saved-analysis
+ids replaced by `:id`) and the event name. It is off unless the build has a site code, so self-hosted
+copies count nothing.
+
+1. Create a site at goatcounter.com and note its code (the `dblens` in `dblens.goatcounter.com`).
+2. In its settings, enable **Allow adding visitor counts on your website**, so the landing page can show
+   "N plans analyzed on the public demo so far". The counter appears only once the count reaches
+   `VITE_USAGE_MIN_COUNT` (default 500) and stays hidden if GoatCounter can't be reached. GoatCounter
+   caches counts for up to four hours.
+3. In Render, open the `dblens` static site → **Environment**, set `VITE_GOATCOUNTER_CODE` to the code
+   (and optionally `VITE_USAGE_MIN_COUNT`), then redeploy. GoatCounter skips localhost, so local runs
+   aren't counted.
+

@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { apiFetch } from "./client";
 import type { AnalysisResponse } from "./plans";
+import { EVENTS, counted } from "../lib/analytics";
 
 export type Verdict = "FASTER" | "SLOWER" | "SIMILAR" | "UNKNOWN";
 export type Direction = "IMPROVED" | "REGRESSED" | "UNCHANGED" | "UNAVAILABLE" | "CHANGED";
@@ -63,7 +64,7 @@ export function comparePlans(input: CompareInput): Promise<CompareResponse> {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ before: input.before, after: input.after }),
-  });
+  }).then(counted<CompareResponse>(EVENTS.plansCompared));
 }
 
 export function useComparePlans() {
